@@ -104,6 +104,15 @@ locals {
     exclusionlist_timeout = 60
   }
 
+  # autoqos mode CLI tokens to YANG enums. There is no token for the default
+  # autoqos-disabled, which the controller omits from get-config.
+  wireless_policy_profile_autoqos_modes = {
+    "enterprise-avc" = "autoqos-enterprise"
+    "voice"          = "autoqos-voice"
+    "guest"          = "autoqos-guest"
+    "fastlane"       = "autoqos-fastlane"
+  }
+
   wireless_policy_profiles = flatten([
     for device in local.devices : [
       for pp in try(local.device_config[device.name].wireless.policy_profiles, []) : {
@@ -135,6 +144,21 @@ locals {
         ipv4_flow_monitors_output = try(length(pp.ipv4_flow_monitors_output) == 0, true) ? null : [
           for m in pp.ipv4_flow_monitors_output : { name = m }
         ]
+        ipv6_flow_monitors_input = try(length(pp.ipv6_flow_monitors_input) == 0, true) ? null : [
+          for m in pp.ipv6_flow_monitors_input : { name = m }
+        ]
+        ipv6_flow_monitors_output = try(length(pp.ipv6_flow_monitors_output) == 0, true) ? null : [
+          for m in pp.ipv6_flow_monitors_output : { name = m }
+        ]
+        autoqos_mode                 = try(local.wireless_policy_profile_autoqos_modes[pp.autoqos_mode], null)
+        ipv4_dhcp_required           = try(pp.ipv4_dhcp_required, null)
+        ipv4_arp_proxy               = try(pp.ipv4_arp_proxy, null)
+        radius_profiling             = try(pp.radius_profiling, null)
+        accounting_interim           = try(pp.accounting_interim, null)
+        exclusionlist                = try(pp.exclusionlist, null)
+        multicast_vlan               = try(pp.multicast_vlan, null)
+        service_policy_client_input  = try(pp.service_policy_client_input, null)
+        service_policy_client_output = try(pp.service_policy_client_output, null)
         mobility_anchors = try(length(pp.mobility_anchors) == 0, true) ? null : [
           for a in pp.mobility_anchors : {
             ip       = a.ip
@@ -166,32 +190,46 @@ locals {
 resource "iosxe_wireless_policy_profile" "wireless_policy_profile" {
   for_each = { for e in local.wireless_policy_profiles : e.key => e }
 
-  device                    = each.value.device
-  policy_profile_name       = each.value.policy_profile_name
-  description               = each.value.description
-  status                    = each.value.status
-  vlan                      = each.value.vlan
-  accounting_list           = each.value.accounting_list
-  aaa_override              = each.value.aaa_override
-  nac                       = each.value.nac
-  nac_type                  = each.value.nac_type
-  session_timeout           = each.value.session_timeout
-  idle_timeout              = each.value.idle_timeout
-  exclusionlist_timeout     = each.value.exclusionlist_timeout
-  ipv4_acl                  = each.value.ipv4_acl
-  ipv6_acl                  = each.value.ipv6_acl
-  ipv4_flow_monitors_input  = each.value.ipv4_flow_monitors_input
-  ipv4_flow_monitors_output = each.value.ipv4_flow_monitors_output
-  mobility_anchors          = each.value.mobility_anchors
-  service_policy_input      = each.value.service_policy_input
-  service_policy_output     = each.value.service_policy_output
-  static_ip_mobility        = each.value.static_ip_mobility
-  dhcp_tlv_caching          = each.value.dhcp_tlv_caching
-  http_tlv_caching          = each.value.http_tlv_caching
+  device                       = each.value.device
+  policy_profile_name          = each.value.policy_profile_name
+  description                  = each.value.description
+  status                       = each.value.status
+  vlan                         = each.value.vlan
+  accounting_list              = each.value.accounting_list
+  aaa_override                 = each.value.aaa_override
+  nac                          = each.value.nac
+  nac_type                     = each.value.nac_type
+  session_timeout              = each.value.session_timeout
+  idle_timeout                 = each.value.idle_timeout
+  exclusionlist_timeout        = each.value.exclusionlist_timeout
+  ipv4_acl                     = each.value.ipv4_acl
+  ipv6_acl                     = each.value.ipv6_acl
+  ipv4_flow_monitors_input     = each.value.ipv4_flow_monitors_input
+  ipv4_flow_monitors_output    = each.value.ipv4_flow_monitors_output
+  mobility_anchors             = each.value.mobility_anchors
+  service_policy_input         = each.value.service_policy_input
+  service_policy_output        = each.value.service_policy_output
+  static_ip_mobility           = each.value.static_ip_mobility
+  dhcp_tlv_caching             = each.value.dhcp_tlv_caching
+  http_tlv_caching             = each.value.http_tlv_caching
+  ipv6_flow_monitors_input     = each.value.ipv6_flow_monitors_input
+  ipv6_flow_monitors_output    = each.value.ipv6_flow_monitors_output
+  autoqos_mode                 = each.value.autoqos_mode
+  ipv4_dhcp_required           = each.value.ipv4_dhcp_required
+  ipv4_arp_proxy               = each.value.ipv4_arp_proxy
+  radius_profiling             = each.value.radius_profiling
+  accounting_interim           = each.value.accounting_interim
+  exclusionlist                = each.value.exclusionlist
+  multicast_vlan               = each.value.multicast_vlan
+  service_policy_client_input  = each.value.service_policy_client_input
+  service_policy_client_output = each.value.service_policy_client_output
 
   depends_on = [
     iosxe_cli.cli_pre_9,
     iosxe_wireless_wlan_profile.wireless_wlan_profile,
+    iosxe_flow_monitor.flow_monitor,
+    iosxe_policy_map.policy_map,
+    iosxe_policy_map.policy_map_nested,
   ]
 }
 
