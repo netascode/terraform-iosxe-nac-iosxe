@@ -9,6 +9,35 @@ locals {
     "supported" = "apf-tx-rate-supported"
     "disable"   = "apf-tx-rate-unsupported"
   }
+  wireless_rf_rx_sop_map = {
+    "auto"   = "rrm-ewlc-rxsensop-threshold-auto"
+    "low"    = "rrm-ewlc-rxsensop-threshold-low"
+    "medium" = "rrm-ewlc-rxsensop-threshold-medium"
+    "high"   = "rrm-ewlc-rxsensop-threshold-high"
+    "custom" = "rrm-ewlc-rxsensop-threshold-custom"
+  }
+  # YAML reads 20, 40, 80 and 160 as numbers, so values are looked up with tostring()
+  wireless_rf_chan_width_map = {
+    "20"    = "rf-dca-chan-width-20-mhz"
+    "40"    = "rf-dca-chan-width-40-mhz"
+    "80"    = "rf-dca-chan-width-80-mhz"
+    "160"   = "rf-dca-chan-width-160-mhz"
+    "80+80" = "rf-dca-chan-width-8080-mhz"
+    "best"  = "rf-dca-chan-width-best"
+  }
+  wireless_rf_chan_width_cap_map = {
+    "WIDTH_20MHz"  = "dca-ewlc-chan-width-cap-20-mhz"
+    "WIDTH_40MHz"  = "dca-ewlc-chan-width-cap-40-mhz"
+    "WIDTH_80MHz"  = "dca-ewlc-chan-width-cap-80-mhz"
+    "WIDTH_160MHz" = "dca-ewlc-chan-width-cap-160-mhz"
+    "WIDTH_320MHz" = "dca-ewlc-chan-width-cap-320-mhz"
+    "WIDTH_MAX"    = "dca-ewlc-chan-width-cap-max"
+  }
+  wireless_rf_6ghz_discovery_map = {
+    "fils-discovery"       = "he-6ghz-fils-discovery"
+    "bcast-probe-response" = "he-6ghz-ubpr"
+    "none"                 = "he-6ghz-none"
+  }
 
   # YANG defaults (Cisco-IOS-XE-wireless-rf-cfg, identical in 17.15.1 and 17.18.1).
   # The controller omits a leaf at its default from get-config, so a value equal
@@ -44,6 +73,17 @@ locals {
     trap_threshold_clients         = 12
     trap_threshold_interference    = 10
     trap_threshold_noise           = -70
+    rx_sop_threshold               = "rrm-ewlc-rxsensop-threshold-auto"
+    rx_sop_threshold_custom        = -85
+    channel_foreign                = true
+    channel_chan_width             = "rf-dca-chan-width-best"
+    channel_zero_wait_dfs          = false
+    channel_chan_width_minimum     = "dca-ewlc-chan-width-cap-20-mhz"
+    channel_chan_width_maximum     = "dca-ewlc-chan-width-cap-max"
+    channel_psc                    = false
+    dot11ax_multi_bssid_profile    = "default-multi-bssid-profile"
+    dot11ax_6ghz_feature           = "he-6ghz-none"
+    dot11ax_bcast_probe_interval   = 20
   }
 
   wireless_rf_profiles = flatten([
@@ -84,6 +124,24 @@ locals {
         trap_threshold_clients         = try(p.trap_threshold_clients, null) == local.wireless_rf_yang_defaults.trap_threshold_clients ? null : try(p.trap_threshold_clients, null)
         trap_threshold_interference    = try(p.trap_threshold_interference, null) == local.wireless_rf_yang_defaults.trap_threshold_interference ? null : try(p.trap_threshold_interference, null)
         trap_threshold_noise           = try(p.trap_threshold_noise, null) == local.wireless_rf_yang_defaults.trap_threshold_noise ? null : try(p.trap_threshold_noise, null)
+
+        high_density_rx_sop_threshold         = try(local.wireless_rf_rx_sop_map[p.high_density_rx_sop_threshold], null) == local.wireless_rf_yang_defaults.rx_sop_threshold ? null : try(local.wireless_rf_rx_sop_map[p.high_density_rx_sop_threshold], null)
+        high_density_rx_sop_threshold_custom  = try(p.high_density_rx_sop_threshold_custom, null) == local.wireless_rf_yang_defaults.rx_sop_threshold_custom ? null : try(p.high_density_rx_sop_threshold_custom, null)
+        channel_foreign                       = try(p.channel_foreign, null) == local.wireless_rf_yang_defaults.channel_foreign ? null : try(p.channel_foreign, null)
+        channel_chan_width                    = try(local.wireless_rf_chan_width_map[tostring(p.channel_chan_width)], null) == local.wireless_rf_yang_defaults.channel_chan_width ? null : try(local.wireless_rf_chan_width_map[tostring(p.channel_chan_width)], null)
+        channel_zero_wait_dfs                 = try(p.channel_zero_wait_dfs, null) == local.wireless_rf_yang_defaults.channel_zero_wait_dfs ? null : try(p.channel_zero_wait_dfs, null)
+        channel_chan_width_minimum            = try(local.wireless_rf_chan_width_cap_map[p.channel_chan_width_minimum], null) == local.wireless_rf_yang_defaults.channel_chan_width_minimum ? null : try(local.wireless_rf_chan_width_cap_map[p.channel_chan_width_minimum], null)
+        channel_chan_width_maximum            = try(local.wireless_rf_chan_width_cap_map[p.channel_chan_width_maximum], null) == local.wireless_rf_yang_defaults.channel_chan_width_maximum ? null : try(local.wireless_rf_chan_width_cap_map[p.channel_chan_width_maximum], null)
+        channel_psc                           = try(p.channel_psc, null) == local.wireless_rf_yang_defaults.channel_psc ? null : try(p.channel_psc, null)
+        dot11ax_multi_bssid_profile           = try(p.dot11ax_multi_bssid_profile, null) == local.wireless_rf_yang_defaults.dot11ax_multi_bssid_profile ? null : try(p.dot11ax_multi_bssid_profile, null)
+        dot11ax_6ghz_feature                  = try(local.wireless_rf_6ghz_discovery_map[p.dot11ax_6ghz_discovery], null) == local.wireless_rf_yang_defaults.dot11ax_6ghz_feature ? null : try(local.wireless_rf_6ghz_discovery_map[p.dot11ax_6ghz_discovery], null)
+        dot11ax_bcast_probe_response_interval = try(p.dot11ax_bcast_probe_response_time_interval, null) == local.wireless_rf_yang_defaults.dot11ax_bcast_probe_interval ? null : try(p.dot11ax_bcast_probe_response_time_interval, null)
+
+        dca_removed_channels = try(length(p.dca_channels_excluded) == 0, true) ? null : [
+          for ch in try(p.dca_channels_excluded, []) : {
+            channel = ch
+          }
+        ]
 
         dca_allowed_channels = try(length(p.dca_channels_allowed) == 0, true) ? null : [
           for ch in try(p.dca_channels_allowed, []) : {
@@ -156,6 +214,19 @@ resource "iosxe_wireless_rf_profile" "wireless_rf_profile" {
   trap_threshold_clients         = each.value.trap_threshold_clients
   trap_threshold_interference    = each.value.trap_threshold_interference
   trap_threshold_noise           = each.value.trap_threshold_noise
+
+  high_density_rx_sop_threshold         = each.value.high_density_rx_sop_threshold
+  high_density_rx_sop_threshold_custom  = each.value.high_density_rx_sop_threshold_custom
+  dca_removed_channels                  = each.value.dca_removed_channels
+  channel_foreign                       = each.value.channel_foreign
+  channel_chan_width                    = each.value.channel_chan_width
+  channel_zero_wait_dfs                 = each.value.channel_zero_wait_dfs
+  channel_chan_width_minimum            = each.value.channel_chan_width_minimum
+  channel_chan_width_maximum            = each.value.channel_chan_width_maximum
+  channel_psc                           = each.value.channel_psc
+  dot11ax_multi_bssid_profile           = each.value.dot11ax_multi_bssid_profile
+  dot11ax_6ghz_feature                  = each.value.dot11ax_6ghz_feature
+  dot11ax_bcast_probe_response_interval = each.value.dot11ax_bcast_probe_response_interval
 
   depends_on = [
     iosxe_cli.cli_pre_9,
