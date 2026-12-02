@@ -189,8 +189,9 @@ resource "iosxe_vrf" "vrf" {
   # Destroy a removed VRF only after the resources that reference it have been
   # updated. Without this, Terraform deletes the VRF first and IOS-XE rejects it
   # while, for example, an NVE member VNI still points at it ("VRF must be
-  # created 1st, deleted last"). Replacement cannot occur: name is the only
-  # attribute that forces a new resource and it is part of the for_each key.
+  # created 1st, deleted last"). This requires a provider in which rd is updated
+  # in place: if any attribute forced a replacement, create_before_destroy would
+  # create the VRF and then delete it again under the same name.
   lifecycle {
     create_before_destroy = true
   }
