@@ -185,4 +185,13 @@ resource "iosxe_vrf" "vrf" {
   depends_on = [
     iosxe_cli.cli_pre_9,
   ]
+
+  # Destroy a removed VRF only after the resources that reference it have been
+  # updated. Without this, Terraform deletes the VRF first and IOS-XE rejects it
+  # while, for example, an NVE member VNI still points at it ("VRF must be
+  # created 1st, deleted last"). Replacement cannot occur: name is the only
+  # attribute that forces a new resource and it is part of the for_each key.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
