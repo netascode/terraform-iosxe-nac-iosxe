@@ -88,8 +88,12 @@ resource "iosxe_vlan_configuration" "vlan_configuration" {
   evpn_instance_profile           = each.value.evpn_instance_profile
   evpn_instance_profile_protected = each.value.evpn_instance_profile_protected
 
+  # Destroy the vlan configuration before the VLAN. If "no vlan X" reaches the
+  # device while "vlan configuration X" (member vni) still exists, IOS-XE
+  # accepts it but keeps the VLAN.
   depends_on = [
     iosxe_cli.cli_pre_9,
+    iosxe_vlan.vlan,
     iosxe_evpn_instance.evpn_instance,
     iosxe_evpn.evpn
   ]
