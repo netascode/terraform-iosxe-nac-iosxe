@@ -13,6 +13,23 @@ locals {
     "0" = "clear"
     "8" = "aes"
   }
+  wireless_ap_join_profile_preferred_modes = {
+    ipv4    = "preferred-mode-ipv4"
+    ipv6    = "preferred-mode-ipv6"
+    disable = "preferred-mode-unconfig"
+  }
+  # sensor_environment lists the enabled sensors (no shutdown). When the list is
+  # present, every sensor type gets an entry: listed types are sensor-enabled, the
+  # others are sent without config_state, which the device stores as its default
+  # sensor-disabled (shutdown). The controller omits config-state at that default
+  # from get-config, so sending sensor-disabled would show a diff on every plan.
+  # When the list is absent, the device keeps its sensor settings.
+  wireless_ap_join_profile_sensor_types = {
+    "air-quality"   = "ap-sensor-air-quality"
+    "temperature"   = "ap-sensor-temp"
+    "pressure"      = "ap-sensor-pressure"
+    "accelerometer" = "ap-sensor-accelerometer"
+  }
 
   # Device defaults for profile settings (C9800-CL 17.15 and 17.18, get-config
   # with-defaults report-all on a new profile). The controller omits a non-boolean leaf at its
@@ -30,6 +47,7 @@ locals {
     capwap_window_size                                    = 1
     dot1x_eap_type                                        = "dot1x-eap-fast"
     mesh_profile                                          = "default-mesh-profile"
+    preferred_mode                                        = "preferred-mode-unconfig"
     rogue_detection_min_rssi                              = -90
     rogue_detection_min_transient_time                    = 0
     rogue_detection_report_interval                       = 10
@@ -126,9 +144,36 @@ locals {
         tcp_adjust_mss_enable = try(prof.tcp_adjust_mss_enable, null)
         tcp_adjust_mss_size   = try(prof.tcp_adjust_mss_size, null) == local.wireless_ap_join_profile_device_defaults.tcp_adjust_mss_size ? null : try(prof.tcp_adjust_mss_size, null)
         ble_scan              = try(prof.ble_scan, null)
+        cisco_dna_grpc        = try(prof.cisco_dna_grpc, null)
+        sensor_environments = try(prof.sensor_environment, null) == null ? null : [
+          for token, sensor_type in local.wireless_ap_join_profile_sensor_types : {
+            sensor_type  = sensor_type
+            config_state = contains(prof.sensor_environment, token) ? "sensor-enabled" : null
+          }
+        ]
+        preferred_mode = try(local.wireless_ap_join_profile_preferred_modes[prof.preferred_mode], null) == local.wireless_ap_join_profile_device_defaults.preferred_mode ? null : try(local.wireless_ap_join_profile_preferred_modes[prof.preferred_mode], null)
+        packet_capture = try(prof.packet_capture, null)
       }
     ]
   ])
+
+  wireless_ap_packet_capture_profiles = flatten([
+    for device in local.devices : [
+      for pc in try(local.device_config[device.name].wireless.ap_packet_capture_profiles, []) : {
+        key    = format("%s/%s", device.name, pc.name)
+        device = device.name
+        name   = pc.name
+      }
+    ]
+  ])
+}
+
+resource "iosxe_wireless_ap_packet_capture_profile" "wireless_ap_packet_capture_profile" {
+  for_each = { for e in local.wireless_ap_packet_capture_profiles : e.key => e }
+  device   = each.value.device
+  name     = each.value.name
+
+  depends_on = [iosxe_cli.cli_pre_9]
 }
 
 resource "iosxe_wireless_ap_join_profile" "wireless_ap_join_profile" {
@@ -197,8 +242,12 @@ resource "iosxe_wireless_ap_join_profile" "wireless_ap_join_profile" {
   tcp_adjust_mss_enable                                 = each.value.tcp_adjust_mss_enable
   tcp_adjust_mss_size                                   = each.value.tcp_adjust_mss_size
   ble_scan                                              = each.value.ble_scan
+  cisco_dna_grpc                                        = each.value.cisco_dna_grpc
+  sensor_environments                                   = each.value.sensor_environments
+  preferred_mode                                        = each.value.preferred_mode
+  packet_capture                                        = each.value.packet_capture
 
-  depends_on = [iosxe_cli.cli_pre_9, iosxe_wireless_mesh_profile.wireless_mesh_profile]
+  depends_on = [iosxe_cli.cli_pre_9, iosxe_wireless_mesh_profile.wireless_mesh_profile, iosxe_wireless_ap_packet_capture_profile.wireless_ap_packet_capture_profile]
 }
 
 locals {
