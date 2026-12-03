@@ -151,9 +151,11 @@ resource "iosxe_wireless_apf" "wireless_apf" {
 }
 
 # The controller always keeps at least one country and rejects removing the last one.
-# The provider leaves every configured country on the controller when this resource is
-# destroyed (for example when `country` is removed from the data model); changing the
-# list is an update that removes the countries no longer listed.
+# Listed countries are added to those already on the controller. The provider leaves every
+# configured country on the controller when this resource is destroyed (for example when
+# `country` is removed from the data model); changing the list is an update that removes
+# the countries previously listed but no longer listed. A country the data model never
+# listed is not managed and stays configured.
 resource "iosxe_wireless_country" "wireless_country" {
   for_each  = { for name, w in local.wireless_global : name => w if length(try(w.country, [])) > 0 }
   device    = each.key
