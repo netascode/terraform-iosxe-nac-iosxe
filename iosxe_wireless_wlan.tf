@@ -47,6 +47,25 @@ locals {
         mac_filtering                         = try(wlan.mac_filtering, null)
         load_balance                          = try(wlan.load_balance, null)
         wmm                                   = try(local.wireless_wlan_wmm_map[wlan.wmm], null)
+        # channel_scan_defer_priority lists every priority that defers off-channel
+        # scanning; when it is set, each priority is sent explicitly (5 and 6 are
+        # on by default, so leaving them out turns them off). Without it the
+        # device keeps its settings.
+        channel_scan_defer_priority_0 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 0), null)
+        channel_scan_defer_priority_1 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 1), null)
+        channel_scan_defer_priority_2 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 2), null)
+        channel_scan_defer_priority_3 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 3), null)
+        channel_scan_defer_priority_4 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 4), null)
+        channel_scan_defer_priority_5 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 5), null)
+        channel_scan_defer_priority_6 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 6), null)
+        channel_scan_defer_priority_7 = try(contains([for p in wlan.channel_scan_defer_priority : tonumber(p)], 7), null)
+        chd                           = try(wlan.chd, null)
+        dot11ax_target_waketime       = try(wlan.dot11ax_target_waketime, null)
+        dot11ax_twt_broadcast_support = try(wlan.dot11ax_twt_broadcast_support, null)
+        media_stream_multicast_direct = try(wlan.media_stream_multicast_direct, null)
+        # multicast buffer <n> sets both leaves
+        multicast_buffer_enable = try(wlan.multicast_buffer, null) == null ? null : true
+        multicast_buffer_value  = try(wlan.multicast_buffer, null)
       }
     ]
   ])
@@ -85,6 +104,20 @@ resource "iosxe_wireless_wlan_profile" "wireless_wlan_profile" {
   mac_filtering                         = each.value.mac_filtering
   load_balance                          = each.value.load_balance
   wmm                                   = each.value.wmm
+  channel_scan_defer_priority_0         = each.value.channel_scan_defer_priority_0
+  channel_scan_defer_priority_1         = each.value.channel_scan_defer_priority_1
+  channel_scan_defer_priority_2         = each.value.channel_scan_defer_priority_2
+  channel_scan_defer_priority_3         = each.value.channel_scan_defer_priority_3
+  channel_scan_defer_priority_4         = each.value.channel_scan_defer_priority_4
+  channel_scan_defer_priority_5         = each.value.channel_scan_defer_priority_5
+  channel_scan_defer_priority_6         = each.value.channel_scan_defer_priority_6
+  channel_scan_defer_priority_7         = each.value.channel_scan_defer_priority_7
+  chd                                   = each.value.chd
+  dot11ax_target_waketime               = each.value.dot11ax_target_waketime
+  dot11ax_twt_broadcast_support         = each.value.dot11ax_twt_broadcast_support
+  media_stream_multicast_direct         = each.value.media_stream_multicast_direct
+  multicast_buffer_enable               = each.value.multicast_buffer_enable
+  multicast_buffer_value                = each.value.multicast_buffer_value
 
   depends_on = [
     iosxe_cli.cli_pre_9,
