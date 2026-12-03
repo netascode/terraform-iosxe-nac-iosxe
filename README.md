@@ -285,6 +285,7 @@ No outputs.
 | [iosxe_wireless_flex_profile.wireless_flex_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_flex_profile) | resource |
 | [iosxe_wireless_general.wireless_general](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_general) | resource |
 | [iosxe_wireless_location.wireless_location](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_location) | resource |
+| [iosxe_wireless_media_stream.wireless_media_stream](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_media_stream) | resource |
 | [iosxe_wireless_mesh_profile.wireless_mesh_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_mesh_profile) | resource |
 | [iosxe_wireless_policy_profile.wireless_policy_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_policy_profile) | resource |
 | [iosxe_wireless_policy_tag.wireless_policy_tag](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_policy_tag) | resource |

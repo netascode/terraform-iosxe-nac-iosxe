@@ -43,6 +43,12 @@ locals {
     cleanair_alarm_device             = false
     rx_sop_threshold                  = "rrm-ewlc-rxsensop-threshold-auto"
     rx_sop_threshold_custom           = -85
+
+    cac_media_stream_acm                               = false
+    cac_media_stream_max_bandwidth                     = 5
+    media_stream_multicast_direct                      = false
+    media_stream_multicast_direct_admission_besteffort = false
+    media_stream_video_redirect                        = false
   }
 
   wireless_dot11_bands = flatten([
@@ -85,6 +91,12 @@ resource "iosxe_wireless_dot11_band" "wireless_dot11_band" {
   cleanair_device                   = try(each.value.b.cleanair_device, null) == local.wireless_dot11_yang_defaults.cleanair_device ? null : try(each.value.b.cleanair_device, null)
   cleanair_alarm_air_quality        = try(each.value.b.cleanair_alarm_air_quality, null) == local.wireless_dot11_yang_defaults.cleanair_alarm_air_quality ? null : try(each.value.b.cleanair_alarm_air_quality, null)
   cleanair_alarm_device             = try(each.value.b.cleanair_alarm_device, null) == local.wireless_dot11_yang_defaults.cleanair_alarm_device ? null : try(each.value.b.cleanair_alarm_device, null)
+
+  cac_media_stream_acm                               = try(each.value.b.cac_media_stream_acm, null) == local.wireless_dot11_yang_defaults.cac_media_stream_acm ? null : try(each.value.b.cac_media_stream_acm, null)
+  cac_media_stream_max_bandwidth                     = try(each.value.b.cac_media_stream_max_bandwidth, null) == local.wireless_dot11_yang_defaults.cac_media_stream_max_bandwidth ? null : try(each.value.b.cac_media_stream_max_bandwidth, null)
+  media_stream_multicast_direct                      = try(each.value.b.media_stream_multicast_direct, null) == local.wireless_dot11_yang_defaults.media_stream_multicast_direct ? null : try(each.value.b.media_stream_multicast_direct, null)
+  media_stream_multicast_direct_admission_besteffort = try(each.value.b.media_stream_multicast_direct_admission_besteffort, null) == local.wireless_dot11_yang_defaults.media_stream_multicast_direct_admission_besteffort ? null : try(each.value.b.media_stream_multicast_direct_admission_besteffort, null)
+  media_stream_video_redirect                        = try(each.value.b.media_stream_video_redirect, null) == local.wireless_dot11_yang_defaults.media_stream_video_redirect ? null : try(each.value.b.media_stream_video_redirect, null)
 
   cleanair_device_ble_beacon         = try(each.value.cleanair_device["ble_beacon"], null)
   cleanair_alarm_device_ble_beacon   = try(each.value.cleanair_alarm_device["ble_beacon"], null)

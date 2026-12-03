@@ -62,6 +62,12 @@ locals {
     nmsp_notification_interval_rssi_rfid              = 2
     wps_rogue_network_assurance                       = false
     location_expiry_tags                              = 5
+    multicast                                         = false
+    multicast_mode                                    = false
+    multicast_group_ipv4_address                      = "0.0.0.0"
+    multicast_non_ip                                  = false
+    broadcast                                         = false
+    media_stream_multicast_direct                     = false
   }
 
   # Data model value per provider attribute, converted to the provider's form (null when unset).
@@ -93,6 +99,12 @@ locals {
       nmsp_notification_interval_rssi_rfid              = try(w.nmsp_notification_interval_rssi_rfid, null)
       wps_rogue_network_assurance                       = try(w.wps_rogue_network_assurance_enable, null)
       location_expiry_tags                              = try(w.location_expiry_tags, null)
+      multicast                                         = try(w.multicast, null)
+      multicast_mode                                    = try(w.multicast_group, null) != null ? true : null
+      multicast_group_ipv4_address                      = try(w.multicast_group, null)
+      multicast_non_ip                                  = try(w.multicast_non_ip, null)
+      broadcast                                         = try(w.broadcast, null)
+      media_stream_multicast_direct                     = try(w.media_stream_multicast_direct, null)
     }
   }
 
@@ -103,9 +115,13 @@ locals {
     }
   }
 
-  wireless_general_attributes  = ["mfp", "mfp_ap_impersonation", "ap_upgrade_staggered", "ap_upgrade_staggered_client_deauth", "ap_upgrade_staggered_client_steering", "disable_client_ipv6", "feature_usage", "network_assurance", "network_assurance_url", "network_assurance_icap_server_port"]
+  wireless_general_attributes  = ["mfp", "mfp_ap_impersonation", "ap_upgrade_staggered", "ap_upgrade_staggered_client_deauth", "ap_upgrade_staggered_client_steering", "disable_client_ipv6", "feature_usage", "network_assurance", "network_assurance_url", "network_assurance_icap_server_port", "multicast", "multicast_mode", "multicast_group_ipv4_address", "multicast_non_ip", "broadcast"]
   wireless_apf_attributes      = ["rf_network", "probe_limit", "probe_limit_interval", "load_balance_ap_method_rf", "client_onboarding_event", "mgmt_via_wireless", "security_dot1x_eapol_key_timeout", "security_dot1x_eapol_key_retries", "security_dot1x_group_key_interval", "security_dot1x_max_login_ignore_identity_response", "fra_interval", "priming_controller"]
   wireless_location_attributes = ["nmsp", "nmsp_notification_interval_rssi_rfid"]
+
+  wireless_media_stream_violation_map = { "fallback" = 1, "drop" = 2 }
+  # YANG defaults of a media stream group (Cisco-IOS-XE-wireless-mstream-cfg, 17.15.1 and 17.18.1).
+  wireless_media_stream_group_yang_defaults = { max_bandwidth = 1000, violation = 2 }
 }
 
 # A resource is created when any of its data model attributes is set (even to its
@@ -124,6 +140,13 @@ resource "iosxe_wireless_general" "wireless_general" {
   network_assurance                    = local.wireless_global_send[each.key].network_assurance
   network_assurance_url                = local.wireless_global_send[each.key].network_assurance_url
   network_assurance_icap_server_port   = local.wireless_global_send[each.key].network_assurance_icap_server_port
+  # wireless multicast <ip> sets both multicast_mode and the group; without
+  # multicast_group both stay null, so the controller uses multicast-unicast mode.
+  multicast                    = local.wireless_global_send[each.key].multicast
+  multicast_mode               = local.wireless_global_send[each.key].multicast_mode
+  multicast_group_ipv4_address = local.wireless_global_send[each.key].multicast_group_ipv4_address
+  multicast_non_ip             = local.wireless_global_send[each.key].multicast_non_ip
+  broadcast                    = local.wireless_global_send[each.key].broadcast
   exclusionlist = length(try(each.value.exclusionlist, [])) == 0 ? null : [
     for e in each.value.exclusionlist : {
       mac         = join(":", regexall("[0-9a-f]{2}", lower(replace(e.mac, "/[^0-9A-Fa-f]/", ""))))
@@ -182,4 +205,22 @@ resource "iosxe_wireless_rfid" "wireless_rfid" {
   device   = each.key
 
   location_expiry_tags = local.wireless_global_send[each.key].location_expiry_tags
+}
+
+# The controller keeps its global Media Stream record (mstream-glob) and rejects deleting it;
+# the provider only removes the leaves and groups this resource configured.
+resource "iosxe_wireless_media_stream" "wireless_media_stream" {
+  for_each = { for name, w in local.wireless_global : name => w if local.wireless_global_values[name].media_stream_multicast_direct != null || length(try(w.media_stream_groups, [])) > 0 }
+  device   = each.key
+
+  multicast_direct = local.wireless_global_send[each.key].media_stream_multicast_direct
+  groups = length(try(each.value.media_stream_groups, [])) == 0 ? null : [
+    for g in each.value.media_stream_groups : {
+      name             = g.name
+      start_ip_address = g.start_ip
+      end_ip_address   = g.end_ip
+      max_bandwidth    = try(g.max_bandwidth, null) == local.wireless_media_stream_group_yang_defaults.max_bandwidth ? null : try(g.max_bandwidth, null)
+      violation        = try(local.wireless_media_stream_violation_map[g.violation], null) == local.wireless_media_stream_group_yang_defaults.violation ? null : try(local.wireless_media_stream_violation_map[g.violation], null)
+    }
+  ]
 }
