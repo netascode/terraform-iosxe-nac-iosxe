@@ -14,3 +14,172 @@ resource "iosxe_wireless_system" "wireless_system" {
     iosxe_interface_port_channel.port_channel,
   ]
 }
+
+locals {
+  wireless_ap_upgrade_staggered_map = {
+    "1"        = "ap-stgd-upg-percent-1"
+    "5"        = "ap-staggered-upgrade-percent-5"
+    "15"       = "ap-staggered-upgrade-percent-15"
+    "25"       = "ap-staggered-upgrade-percent-25"
+    "one-shot" = "ap-staggered-upgrade-one-shot"
+    "serial"   = "ap-stgd-upg-serial"
+  }
+
+  # Controller-wide wireless settings per device.
+  wireless_global = {
+    for device in local.devices : device.name => try(local.device_config[device.name].wireless, {})
+  }
+
+  # YANG defaults (Cisco-IOS-XE-wireless-general/apf/location/rogue/rfid-cfg, 17.15.1 and
+  # 17.18.1). The controller omits a leaf at its default from get-config, so a value equal
+  # to its default is sent as null and the device keeps its default; otherwise every such
+  # value shows a diff on every plan. dot1x-login-count-check and is-priming-ctrlr have no
+  # YANG default and are absent (false) at factory.
+  wireless_global_yang_defaults = {
+    mfp                                               = false
+    mfp_ap_impersonation                              = false
+    ap_upgrade_staggered                              = "ap-staggered-upgrade-percent-15"
+    ap_upgrade_staggered_client_deauth                = true
+    ap_upgrade_staggered_client_steering              = true
+    disable_client_ipv6                               = false
+    feature_usage                                     = false
+    network_assurance                                 = false
+    network_assurance_url                             = ""
+    network_assurance_icap_server_port                = 0
+    rf_network                                        = "default"
+    probe_limit                                       = 2
+    probe_limit_interval                              = 500
+    load_balance_ap_method_rf                         = false
+    client_onboarding_event                           = false
+    mgmt_via_wireless                                 = false
+    security_dot1x_eapol_key_timeout                  = 1000
+    security_dot1x_eapol_key_retries                  = 2
+    security_dot1x_group_key_interval                 = 3600
+    security_dot1x_max_login_ignore_identity_response = false
+    fra_interval                                      = 1
+    priming_controller                                = false
+    nmsp                                              = false
+    nmsp_notification_interval_rssi_rfid              = 2
+    wps_rogue_network_assurance                       = false
+    location_expiry_tags                              = 5
+  }
+
+  # Data model value per provider attribute, converted to the provider's form (null when unset).
+  wireless_global_values = {
+    for name, w in local.wireless_global : name => {
+      mfp                                               = try(w.wps_mfp, null)
+      mfp_ap_impersonation                              = try(w.wps_mfp_ap_impersonation, null)
+      ap_upgrade_staggered                              = try(local.wireless_ap_upgrade_staggered_map[tostring(w.ap_upgrade_staggered)], null)
+      ap_upgrade_staggered_client_deauth                = try(w.ap_upgrade_staggered_client_deauth, null)
+      ap_upgrade_staggered_client_steering              = try(w.ap_upgrade_staggered_client_steering, null)
+      disable_client_ipv6                               = try(!w.ipv6_client, null)
+      feature_usage                                     = try(w.feature_usage_enable, null)
+      network_assurance                                 = try(w.network_assurance_enable, null)
+      network_assurance_url                             = try(w.network_assurance_url, null)
+      network_assurance_icap_server_port                = try(w.network_assurance_icap_server_port, null)
+      rf_network                                        = try(w.rf_network, null)
+      probe_limit                                       = try(w.probe_limit, null)
+      probe_limit_interval                              = try(w.probe_limit_interval, null)
+      load_balance_ap_method_rf                         = try(w.load_balance_ap_method == "rf", null)
+      client_onboarding_event                           = try(w.client_onboarding_event, null)
+      mgmt_via_wireless                                 = try(w.mgmt_via_wireless, null)
+      security_dot1x_eapol_key_timeout                  = try(w.security_dot1x_eapol_key_timeout, null)
+      security_dot1x_eapol_key_retries                  = try(w.security_dot1x_eapol_key_retries, null)
+      security_dot1x_group_key_interval                 = try(w.security_dot1x_group_key_interval, null)
+      security_dot1x_max_login_ignore_identity_response = try(w.security_dot1x_max_login_ignore_identity_response, null)
+      fra_interval                                      = try(w.ap_fra_interval, null)
+      priming_controller                                = try(w.priming_controller, null)
+      nmsp                                              = try(w.nmsp_enable, null)
+      nmsp_notification_interval_rssi_rfid              = try(w.nmsp_notification_interval_rssi_rfid, null)
+      wps_rogue_network_assurance                       = try(w.wps_rogue_network_assurance_enable, null)
+      location_expiry_tags                              = try(w.location_expiry_tags, null)
+    }
+  }
+
+  # Same values with those equal to the YANG default replaced by null.
+  wireless_global_send = {
+    for name, v in local.wireless_global_values : name => {
+      for k, x in v : k => x == local.wireless_global_yang_defaults[k] ? null : x
+    }
+  }
+
+  wireless_general_attributes  = ["mfp", "mfp_ap_impersonation", "ap_upgrade_staggered", "ap_upgrade_staggered_client_deauth", "ap_upgrade_staggered_client_steering", "disable_client_ipv6", "feature_usage", "network_assurance", "network_assurance_url", "network_assurance_icap_server_port"]
+  wireless_apf_attributes      = ["rf_network", "probe_limit", "probe_limit_interval", "load_balance_ap_method_rf", "client_onboarding_event", "mgmt_via_wireless", "security_dot1x_eapol_key_timeout", "security_dot1x_eapol_key_retries", "security_dot1x_group_key_interval", "security_dot1x_max_login_ignore_identity_response", "fra_interval", "priming_controller"]
+  wireless_location_attributes = ["nmsp", "nmsp_notification_interval_rssi_rfid"]
+}
+
+# A resource is created when any of its data model attributes is set (even to its
+# default), so removing an attribute is an in-place update that returns it to the default.
+resource "iosxe_wireless_general" "wireless_general" {
+  for_each = { for name, w in local.wireless_global : name => w if length(try(w.exclusionlist, [])) > 0 || anytrue([for k in local.wireless_general_attributes : local.wireless_global_values[name][k] != null]) }
+  device   = each.key
+
+  mfp                                  = local.wireless_global_send[each.key].mfp
+  mfp_ap_impersonation                 = local.wireless_global_send[each.key].mfp_ap_impersonation
+  ap_upgrade_staggered                 = local.wireless_global_send[each.key].ap_upgrade_staggered
+  ap_upgrade_staggered_client_deauth   = local.wireless_global_send[each.key].ap_upgrade_staggered_client_deauth
+  ap_upgrade_staggered_client_steering = local.wireless_global_send[each.key].ap_upgrade_staggered_client_steering
+  disable_client_ipv6                  = local.wireless_global_send[each.key].disable_client_ipv6
+  feature_usage                        = local.wireless_global_send[each.key].feature_usage
+  network_assurance                    = local.wireless_global_send[each.key].network_assurance
+  network_assurance_url                = local.wireless_global_send[each.key].network_assurance_url
+  network_assurance_icap_server_port   = local.wireless_global_send[each.key].network_assurance_icap_server_port
+  exclusionlist = length(try(each.value.exclusionlist, [])) == 0 ? null : [
+    for e in each.value.exclusionlist : {
+      mac         = join(":", regexall("[0-9a-f]{2}", lower(replace(e.mac, "/[^0-9A-Fa-f]/", ""))))
+      description = try(e.description, null)
+    }
+  ]
+}
+
+resource "iosxe_wireless_apf" "wireless_apf" {
+  for_each = { for name, w in local.wireless_global : name => w if anytrue([for k in local.wireless_apf_attributes : local.wireless_global_values[name][k] != null]) }
+  device   = each.key
+
+  rf_network                                        = local.wireless_global_send[each.key].rf_network
+  probe_limit                                       = local.wireless_global_send[each.key].probe_limit
+  probe_limit_interval                              = local.wireless_global_send[each.key].probe_limit_interval
+  load_balance_ap_method_rf                         = local.wireless_global_send[each.key].load_balance_ap_method_rf
+  client_onboarding_event                           = local.wireless_global_send[each.key].client_onboarding_event
+  mgmt_via_wireless                                 = local.wireless_global_send[each.key].mgmt_via_wireless
+  security_dot1x_eapol_key_timeout                  = local.wireless_global_send[each.key].security_dot1x_eapol_key_timeout
+  security_dot1x_eapol_key_retries                  = local.wireless_global_send[each.key].security_dot1x_eapol_key_retries
+  security_dot1x_group_key_interval                 = local.wireless_global_send[each.key].security_dot1x_group_key_interval
+  security_dot1x_max_login_ignore_identity_response = local.wireless_global_send[each.key].security_dot1x_max_login_ignore_identity_response
+  fra_interval                                      = local.wireless_global_send[each.key].fra_interval
+  priming_controller                                = local.wireless_global_send[each.key].priming_controller
+}
+
+# The controller always keeps at least one country and rejects removing the last one.
+# Listed countries are added to those already on the controller. The provider leaves every
+# configured country on the controller when this resource is destroyed (for example when
+# `country` is removed from the data model); changing the list is an update that removes
+# the countries previously listed but no longer listed. A country the data model never
+# listed is not managed and stays configured.
+resource "iosxe_wireless_country" "wireless_country" {
+  for_each  = { for name, w in local.wireless_global : name => w if length(try(w.country, [])) > 0 }
+  device    = each.key
+  countries = [for c in each.value.country : { country_code = lower(c) }]
+}
+
+resource "iosxe_wireless_location" "wireless_location" {
+  for_each = { for name, w in local.wireless_global : name => w if anytrue([for k in local.wireless_location_attributes : local.wireless_global_values[name][k] != null]) }
+  device   = each.key
+
+  nmsp                                 = local.wireless_global_send[each.key].nmsp
+  nmsp_notification_interval_rssi_rfid = local.wireless_global_send[each.key].nmsp_notification_interval_rssi_rfid
+}
+
+resource "iosxe_wireless_rogue" "wireless_rogue" {
+  for_each = { for name, w in local.wireless_global : name => w if local.wireless_global_values[name].wps_rogue_network_assurance != null }
+  device   = each.key
+
+  network_assurance = local.wireless_global_send[each.key].wps_rogue_network_assurance
+}
+
+resource "iosxe_wireless_rfid" "wireless_rfid" {
+  for_each = { for name, w in local.wireless_global : name => w if local.wireless_global_values[name].location_expiry_tags != null }
+  device   = each.key
+
+  location_expiry_tags = local.wireless_global_send[each.key].location_expiry_tags
+}
