@@ -281,6 +281,7 @@ No outputs.
 | [iosxe_wireless_ap_join_profile.wireless_ap_join_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_join_profile) | resource |
 | [iosxe_wireless_apf.wireless_apf](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_apf) | resource |
 | [iosxe_wireless_country.wireless_country](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_country) | resource |
+| [iosxe_wireless_dot11_band.wireless_dot11_band](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_dot11_band) | resource |
 | [iosxe_wireless_flex_profile.wireless_flex_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_flex_profile) | resource |
 | [iosxe_wireless_general.wireless_general](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_general) | resource |
 | [iosxe_wireless_location.wireless_location](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_location) | resource |
@@ -288,6 +289,7 @@ No outputs.
 | [iosxe_wireless_policy_profile.wireless_policy_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_policy_profile) | resource |
 | [iosxe_wireless_policy_tag.wireless_policy_tag](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_policy_tag) | resource |
 | [iosxe_wireless_rf_profile.wireless_rf_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_rf_profile) | resource |
+| [iosxe_wireless_rf_profile_default.wireless_rf_profile_default](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_rf_profile_default) | resource |
 | [iosxe_wireless_rf_tag.wireless_rf_tag](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_rf_tag) | resource |
 | [iosxe_wireless_rfid.wireless_rfid](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_rfid) | resource |
 | [iosxe_wireless_rogue.wireless_rogue](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_rogue) | resource |
