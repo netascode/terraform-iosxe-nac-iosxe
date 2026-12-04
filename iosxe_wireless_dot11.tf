@@ -113,16 +113,17 @@ locals {
             try(b.cleanair_alarm_devices, null) == null ? null : contains(b.cleanair_alarm_devices, t) ? true : null
           )
         }
-        # RRM values in the provider's form (null when unset). rrm_channel is an explicit set:
-        # when present, each input (load, foreign, noise) is on if listed and off if not.
+        # RRM values in the provider's form (null when unset). rrm_channel is an explicit set
+        # for 2.4 and 5 GHz: when present, each input (load, foreign, noise) is on if listed
+        # and off if not. The CLI has no rrm channel inputs on 6 GHz, so it is ignored there.
         rrm = {
           group_mode                 = try(local.wireless_rrm_group_mode_map[b.rrm_group_mode], null)
           channel_dca_anchor_time    = try(b.rrm_channel_dca_anchor_time, null)
           channel_dca_interval       = try(b.rrm_channel_dca_interval, null)
           channel_dca_sensitivity    = try(local.wireless_rrm_sensitivity_map[b.rrm_channel_dca_sensitivity], null)
           channel_dca_chan_width_max = try(local.wireless_rrm_chan_width_max_map[b.rrm_channel_dca_chan_width_max], null)
-          channel_load               = try(b.rrm_channel, null) == null ? null : contains(b.rrm_channel, "load")
-          channel_noise              = try(b.rrm_channel, null) == null ? null : contains(b.rrm_channel, "noise")
+          channel_load               = try(b.rrm_channel, null) == null || b.band == "6ghz" ? null : contains(b.rrm_channel, "load")
+          channel_noise              = try(b.rrm_channel, null) == null || b.band == "6ghz" ? null : contains(b.rrm_channel, "noise")
           txpower_mode               = try(local.wireless_rrm_txpower_map[b.rrm_txpower], null)
           coverage                   = try(b.rrm_coverage, null)
           monitor_measurement        = try(b.rrm_monitor_measurement, null)
@@ -246,7 +247,9 @@ resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
 }
 
 # The controller has an RRM entry per band and rejects deleting it; the provider only
-# removes the attributes this resource configured.
+# removes the attributes this resource configured. The DCA interval may not exceed the
+# FRA interval (iosxe_wireless_apf), so the FRA interval is applied first. Lowering both
+# in one apply fails; lower rrm_channel_dca_interval in an apply of its own first.
 resource "iosxe_wireless_rrm" "wireless_rrm" {
   for_each = { for e in local.wireless_dot11_bands : e.key => e if anytrue([for k in local.wireless_rrm_attributes : e.rrm[k] != null]) }
   device   = each.value.device
@@ -261,6 +264,8 @@ resource "iosxe_wireless_rrm" "wireless_rrm" {
   txpower_mode               = local.wireless_rrm_send[each.key].txpower_mode
   coverage                   = local.wireless_rrm_send[each.key].coverage
   monitor_measurement        = local.wireless_rrm_send[each.key].monitor_measurement
+
+  depends_on = [iosxe_wireless_apf.wireless_apf]
 }
 
 resource "iosxe_wireless_rrm_group" "wireless_rrm_group" {
