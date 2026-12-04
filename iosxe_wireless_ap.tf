@@ -236,3 +236,51 @@ resource "iosxe_wireless_site_tag" "wireless_site_tag" {
     iosxe_wireless_flex_profile.wireless_flex_profile,
   ]
 }
+
+locals {
+  # The device does not return a location tag that is set to its built-in default name, so a
+  # default name is sent as null (the device default applies) to avoid a perpetual diff.
+  wireless_ap_location_default_tags = {
+    policy = "default-policy-tag"
+    site   = "default-site-tag"
+    rf     = "default-rf-tag"
+  }
+
+  # AP MACs are sent in YANG form (lowercase, colon separated), normalized from the CLI dotted,
+  # colon or hyphen form.
+  wireless_ap_locations = flatten([
+    for device in local.devices : [
+      for l in try(local.device_config[device.name].wireless.ap_locations, []) : {
+        key         = format("%s/%s", device.name, l.name)
+        device      = device.name
+        name        = l.name
+        description = try(l.description, null)
+        tag_policy  = try(l.tag_policy, null) == local.wireless_ap_location_default_tags.policy ? null : try(l.tag_policy, null)
+        tag_site    = try(l.tag_site, null) == local.wireless_ap_location_default_tags.site ? null : try(l.tag_site, null)
+        tag_rf      = try(l.tag_rf, null) == local.wireless_ap_location_default_tags.rf ? null : try(l.tag_rf, null)
+        aps = length(try(l.aps, [])) == 0 ? null : [
+          for mac in l.aps : { mac = join(":", regexall("[0-9a-f]{2}", lower(replace(mac, "/[^0-9A-Fa-f]/", "")))) }
+        ]
+      }
+    ]
+  ])
+}
+
+# The controller rejects a location whose tags do not exist, so the tags are created first.
+resource "iosxe_wireless_ap_location" "wireless_ap_location" {
+  for_each = { for e in local.wireless_ap_locations : e.key => e }
+
+  device      = each.value.device
+  name        = each.value.name
+  description = each.value.description
+  tag_policy  = each.value.tag_policy
+  tag_site    = each.value.tag_site
+  tag_rf      = each.value.tag_rf
+  aps         = each.value.aps
+
+  depends_on = [
+    iosxe_wireless_policy_tag.wireless_policy_tag,
+    iosxe_wireless_site_tag.wireless_site_tag,
+    iosxe_wireless_rf_tag.wireless_rf_tag,
+  ]
+}

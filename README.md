@@ -279,6 +279,7 @@ No outputs.
 | [iosxe_vrf.vrf](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/vrf) | resource |
 | [iosxe_vtp.vtp](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/vtp) | resource |
 | [iosxe_wireless_ap_join_profile.wireless_ap_join_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_join_profile) | resource |
+| [iosxe_wireless_ap_location.wireless_ap_location](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_location) | resource |
 | [iosxe_wireless_apf.wireless_apf](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_apf) | resource |
 | [iosxe_wireless_country.wireless_country](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_country) | resource |
 | [iosxe_wireless_dot11_band.wireless_dot11_band](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_dot11_band) | resource |

@@ -322,6 +322,7 @@ resource "iosxe_cli" "cli_0" {
     iosxe_vrf.vrf,
     iosxe_vtp.vtp,
     iosxe_wireless_ap_join_profile.wireless_ap_join_profile,
+    iosxe_wireless_ap_location.wireless_ap_location,
     iosxe_wireless_apf.wireless_apf,
     iosxe_wireless_country.wireless_country,
     iosxe_wireless_dot11_band.wireless_dot11_band,

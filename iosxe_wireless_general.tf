@@ -58,6 +58,7 @@ locals {
     security_dot1x_max_login_ignore_identity_response = false
     fra_interval                                      = 1
     priming_controller                                = false
+    tag_persistency                                   = false
     nmsp                                              = false
     nmsp_notification_interval_rssi_rfid              = 2
     wps_rogue_network_assurance                       = false
@@ -95,6 +96,7 @@ locals {
       security_dot1x_max_login_ignore_identity_response = try(w.security_dot1x_max_login_ignore_identity_response, null)
       fra_interval                                      = try(w.ap_fra_interval, null)
       priming_controller                                = try(w.priming_controller, null)
+      tag_persistency                                   = try(w.ap_tag_persistency, null)
       nmsp                                              = try(w.nmsp_enable, null)
       nmsp_notification_interval_rssi_rfid              = try(w.nmsp_notification_interval_rssi_rfid, null)
       wps_rogue_network_assurance                       = try(w.wps_rogue_network_assurance_enable, null)
@@ -116,7 +118,7 @@ locals {
   }
 
   wireless_general_attributes  = ["mfp", "mfp_ap_impersonation", "ap_upgrade_staggered", "ap_upgrade_staggered_client_deauth", "ap_upgrade_staggered_client_steering", "disable_client_ipv6", "feature_usage", "network_assurance", "network_assurance_url", "network_assurance_icap_server_port", "multicast", "multicast_mode", "multicast_group_ipv4_address", "multicast_non_ip", "broadcast"]
-  wireless_apf_attributes      = ["rf_network", "probe_limit", "probe_limit_interval", "load_balance_ap_method_rf", "client_onboarding_event", "mgmt_via_wireless", "security_dot1x_eapol_key_timeout", "security_dot1x_eapol_key_retries", "security_dot1x_group_key_interval", "security_dot1x_max_login_ignore_identity_response", "fra_interval", "priming_controller"]
+  wireless_apf_attributes      = ["rf_network", "probe_limit", "probe_limit_interval", "load_balance_ap_method_rf", "client_onboarding_event", "mgmt_via_wireless", "security_dot1x_eapol_key_timeout", "security_dot1x_eapol_key_retries", "security_dot1x_group_key_interval", "security_dot1x_max_login_ignore_identity_response", "fra_interval", "priming_controller", "tag_persistency"]
   wireless_location_attributes = ["nmsp", "nmsp_notification_interval_rssi_rfid"]
 
   wireless_media_stream_violation_map = { "fallback" = 1, "drop" = 2 }
@@ -171,6 +173,7 @@ resource "iosxe_wireless_apf" "wireless_apf" {
   security_dot1x_max_login_ignore_identity_response = local.wireless_global_send[each.key].security_dot1x_max_login_ignore_identity_response
   fra_interval                                      = local.wireless_global_send[each.key].fra_interval
   priming_controller                                = local.wireless_global_send[each.key].priming_controller
+  tag_persistency                                   = local.wireless_global_send[each.key].tag_persistency
 }
 
 # The controller always keeps at least one country and rejects removing the last one.
