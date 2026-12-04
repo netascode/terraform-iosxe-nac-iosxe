@@ -329,6 +329,7 @@ resource "iosxe_cli" "cli_0" {
     iosxe_wireless_general.wireless_general,
     iosxe_wireless_location.wireless_location,
     iosxe_wireless_media_stream.wireless_media_stream,
+    iosxe_wireless_media_stream_group.wireless_media_stream_group,
     iosxe_wireless_mesh_profile.wireless_mesh_profile,
     iosxe_wireless_policy_profile.wireless_policy_profile,
     iosxe_wireless_policy_tag.wireless_policy_tag,

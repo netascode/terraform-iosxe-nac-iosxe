@@ -208,19 +208,29 @@ resource "iosxe_wireless_rfid" "wireless_rfid" {
 }
 
 # The controller keeps its global Media Stream record (mstream-glob) and rejects deleting it;
-# the provider only removes the leaves and groups this resource configured.
+# the provider only removes the multicast-direct setting this resource configured.
 resource "iosxe_wireless_media_stream" "wireless_media_stream" {
-  for_each = { for name, w in local.wireless_global : name => w if local.wireless_global_values[name].media_stream_multicast_direct != null || length(try(w.media_stream_groups, [])) > 0 }
+  for_each = { for name, w in local.wireless_global : name => w if local.wireless_global_values[name].media_stream_multicast_direct != null }
   device   = each.key
 
   multicast_direct = local.wireless_global_send[each.key].media_stream_multicast_direct
-  groups = length(try(each.value.media_stream_groups, [])) == 0 ? null : [
-    for g in each.value.media_stream_groups : {
-      name             = g.name
-      start_ip_address = g.start_ip
-      end_ip_address   = g.end_ip
-      max_bandwidth    = try(g.max_bandwidth, null) == local.wireless_media_stream_group_yang_defaults.max_bandwidth ? null : try(g.max_bandwidth, null)
-      violation        = try(local.wireless_media_stream_violation_map[g.violation], null) == local.wireless_media_stream_group_yang_defaults.violation ? null : try(local.wireless_media_stream_violation_map[g.violation], null)
-    }
-  ]
+}
+
+# The controller does not allow the address range of an existing group to be changed, so the
+# provider recreates a group whose start_ip or end_ip changes.
+resource "iosxe_wireless_media_stream_group" "wireless_media_stream_group" {
+  for_each = {
+    for e in flatten([
+      for name, w in local.wireless_global : [
+        for g in try(w.media_stream_groups, []) : { key = format("%s/%s", name, g.name), device = name, g = g }
+      ]
+    ]) : e.key => e
+  }
+  device = each.value.device
+
+  name             = each.value.g.name
+  start_ip_address = each.value.g.start_ip
+  end_ip_address   = each.value.g.end_ip
+  max_bandwidth    = try(each.value.g.max_bandwidth, null) == local.wireless_media_stream_group_yang_defaults.max_bandwidth ? null : try(each.value.g.max_bandwidth, null)
+  violation        = try(local.wireless_media_stream_violation_map[each.value.g.violation], null) == local.wireless_media_stream_group_yang_defaults.violation ? null : try(local.wireless_media_stream_violation_map[each.value.g.violation], null)
 }
