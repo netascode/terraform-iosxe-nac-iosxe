@@ -336,6 +336,8 @@ resource "iosxe_cli" "cli_0" {
     iosxe_wireless_rf_profile.wireless_rf_profile,
     iosxe_wireless_rf_profile_default.wireless_rf_profile_default,
     iosxe_wireless_rfid.wireless_rfid,
+    iosxe_wireless_rrm.wireless_rrm,
+    iosxe_wireless_rrm_group.wireless_rrm_group,
     iosxe_wireless_rf_tag.wireless_rf_tag,
     iosxe_wireless_rogue.wireless_rogue,
     iosxe_wireless_site_tag.wireless_site_tag,

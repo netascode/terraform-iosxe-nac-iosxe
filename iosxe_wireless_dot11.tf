@@ -51,6 +51,49 @@ locals {
     media_stream_video_redirect                        = false
   }
 
+  wireless_rrm_group_mode_map  = { "auto" = "rrm-automatic", "leader" = "rrm-leader", "off" = "rrm-static" }
+  wireless_rrm_sensitivity_map = { "low" = "dca-threshold-low", "medium" = "dca-threshold-medium", "high" = "dca-threshold-high" }
+  wireless_rrm_txpower_map     = { "auto" = "rrm-automatic", "once" = "rrm-run-once" }
+  wireless_rrm_chan_width_map = {
+    "20"    = "rf-dca-chan-width-20-mhz"
+    "40"    = "rf-dca-chan-width-40-mhz"
+    "80"    = "rf-dca-chan-width-80-mhz"
+    "160"   = "rf-dca-chan-width-160-mhz"
+    "80+80" = "rf-dca-chan-width-8080-mhz"
+    "best"  = "rf-dca-chan-width-best"
+  }
+  wireless_rrm_chan_width_max_map = {
+    "WIDTH_20MHz" = "dca-ewlc-chan-width-cap-20-mhz"
+    "WIDTH_40Mhz" = "dca-ewlc-chan-width-cap-40-mhz"
+    "WIDTH_80Mhz" = "dca-ewlc-chan-width-cap-80-mhz"
+    "WIDTH_MAX"   = "dca-ewlc-chan-width-cap-max"
+  }
+
+  # YANG defaults of the RRM settings (Cisco-IOS-XE-wireless-rrm-cfg, -rf-cfg and -dot11-cfg,
+  # identical in 17.15.1 and 17.18.1). A value equal to its default is sent as null. The 6 GHz
+  # factory monitor measurement interval (600) differs from the YANG default (180).
+  wireless_rrm_yang_defaults = {
+    group_mode                 = "rrm-automatic"
+    channel_dca_anchor_time    = 0
+    channel_dca_interval       = 0
+    channel_dca_sensitivity    = "dca-threshold-medium"
+    channel_dca_chan_width_max = "dca-ewlc-chan-width-cap-40-mhz"
+    channel_load               = false
+    channel_noise              = true
+    txpower_mode               = "rrm-automatic"
+    coverage                   = true
+    monitor_measurement        = 180
+    channel_foreign            = true
+    channel_chan_width         = "rf-dca-chan-width-best"
+    channel_zero_wait_dfs      = false
+    tx_power_max               = 30
+    tx_power_min               = -10
+    rrm_tpc_tpcv1_chan_aware   = false
+    rrm_channel_cleanair_event = false
+  }
+  # Attributes of iosxe_wireless_rrm; the resource exists while any of them is set.
+  wireless_rrm_attributes = ["channel_dca_anchor_time", "channel_dca_interval", "channel_dca_sensitivity", "channel_dca_chan_width_max", "channel_load", "channel_noise", "txpower_mode", "coverage", "monitor_measurement"]
+
   wireless_dot11_bands = flatten([
     for device in local.devices : [
       for b in try(local.device_config[device.name].wireless.dot11_bands, []) : {
@@ -70,10 +113,38 @@ locals {
             try(b.cleanair_alarm_devices, null) == null ? null : contains(b.cleanair_alarm_devices, t) ? true : null
           )
         }
+        # RRM values in the provider's form (null when unset). rrm_channel is an explicit set:
+        # when present, each input (load, foreign, noise) is on if listed and off if not.
+        rrm = {
+          group_mode                 = try(local.wireless_rrm_group_mode_map[b.rrm_group_mode], null)
+          channel_dca_anchor_time    = try(b.rrm_channel_dca_anchor_time, null)
+          channel_dca_interval       = try(b.rrm_channel_dca_interval, null)
+          channel_dca_sensitivity    = try(local.wireless_rrm_sensitivity_map[b.rrm_channel_dca_sensitivity], null)
+          channel_dca_chan_width_max = try(local.wireless_rrm_chan_width_max_map[b.rrm_channel_dca_chan_width_max], null)
+          channel_load               = try(b.rrm_channel, null) == null ? null : contains(b.rrm_channel, "load")
+          channel_noise              = try(b.rrm_channel, null) == null ? null : contains(b.rrm_channel, "noise")
+          txpower_mode               = try(local.wireless_rrm_txpower_map[b.rrm_txpower], null)
+          coverage                   = try(b.rrm_coverage, null)
+          monitor_measurement        = try(b.rrm_monitor_measurement, null)
+          channel_foreign            = try(b.rrm_channel, null) == null ? null : contains(b.rrm_channel, "foreign")
+          channel_chan_width         = try(local.wireless_rrm_chan_width_map[tostring(b.rrm_channel_dca_chan_width)], null)
+          channel_zero_wait_dfs      = try(b.rrm_channel_zero_wait_dfs, null)
+          tx_power_max               = try(b.rrm_txpower_max, null)
+          tx_power_min               = try(b.rrm_txpower_min, null)
+          rrm_tpc_tpcv1_chan_aware   = try(b.rrm_tpc_tpcv1_chan_aware, null)
+          rrm_channel_cleanair_event = try(b.rrm_channel_cleanair_event, null)
+        }
         b = b
       }
     ]
   ])
+
+  # The RRM values with those equal to the YANG default replaced by null.
+  wireless_rrm_send = {
+    for e in local.wireless_dot11_bands : e.key => {
+      for k, v in e.rrm : k => v == local.wireless_rrm_yang_defaults[k] ? null : v
+    }
+  }
 }
 
 resource "iosxe_wireless_dot11_band" "wireless_dot11_band" {
@@ -97,6 +168,9 @@ resource "iosxe_wireless_dot11_band" "wireless_dot11_band" {
   media_stream_multicast_direct                      = try(each.value.b.media_stream_multicast_direct, null) == local.wireless_dot11_yang_defaults.media_stream_multicast_direct ? null : try(each.value.b.media_stream_multicast_direct, null)
   media_stream_multicast_direct_admission_besteffort = try(each.value.b.media_stream_multicast_direct_admission_besteffort, null) == local.wireless_dot11_yang_defaults.media_stream_multicast_direct_admission_besteffort ? null : try(each.value.b.media_stream_multicast_direct_admission_besteffort, null)
   media_stream_video_redirect                        = try(each.value.b.media_stream_video_redirect, null) == local.wireless_dot11_yang_defaults.media_stream_video_redirect ? null : try(each.value.b.media_stream_video_redirect, null)
+
+  rrm_tpc_tpcv1_chan_aware   = local.wireless_rrm_send[each.key].rrm_tpc_tpcv1_chan_aware
+  rrm_channel_cleanair_event = local.wireless_rrm_send[each.key].rrm_channel_cleanair_event
 
   cleanair_device_ble_beacon         = try(each.value.cleanair_device["ble_beacon"], null)
   cleanair_alarm_device_ble_beacon   = try(each.value.cleanair_alarm_device["ble_beacon"], null)
@@ -161,4 +235,38 @@ resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
   data_rate_54m           = try(local.wireless_rf_rate_map[each.value.b.rate_54m], null) == local.wireless_rf_yang_defaults.data_rate_54m ? null : try(local.wireless_rf_rate_map[each.value.b.rate_54m], null)
   rx_sop_threshold        = try("rrm-ewlc-rxsensop-threshold-${each.value.b.rx_sop_threshold}", null) == local.wireless_dot11_yang_defaults.rx_sop_threshold ? null : try("rrm-ewlc-rxsensop-threshold-${each.value.b.rx_sop_threshold}", null)
   rx_sop_threshold_custom = try(each.value.b.rx_sop_threshold_custom, null) == local.wireless_dot11_yang_defaults.rx_sop_threshold_custom ? null : try(each.value.b.rx_sop_threshold_custom, null)
+
+  dca_allowed_channels  = length(try(each.value.b.dca_channels_allowed, [])) == 0 ? null : [for c in each.value.b.dca_channels_allowed : { channel = c }]
+  dca_removed_channels  = length(try(each.value.b.dca_channels_excluded, [])) == 0 ? null : [for c in each.value.b.dca_channels_excluded : { channel = c }]
+  channel_foreign       = local.wireless_rrm_send[each.key].channel_foreign
+  channel_chan_width    = local.wireless_rrm_send[each.key].channel_chan_width
+  channel_zero_wait_dfs = local.wireless_rrm_send[each.key].channel_zero_wait_dfs
+  tx_power_max          = local.wireless_rrm_send[each.key].tx_power_max
+  tx_power_min          = local.wireless_rrm_send[each.key].tx_power_min
+}
+
+# The controller has an RRM entry per band and rejects deleting it; the provider only
+# removes the attributes this resource configured.
+resource "iosxe_wireless_rrm" "wireless_rrm" {
+  for_each = { for e in local.wireless_dot11_bands : e.key => e if anytrue([for k in local.wireless_rrm_attributes : e.rrm[k] != null]) }
+  device   = each.value.device
+  band     = local.wireless_dot11_band_map[each.value.band]
+
+  channel_dca_anchor_time    = local.wireless_rrm_send[each.key].channel_dca_anchor_time
+  channel_dca_interval       = local.wireless_rrm_send[each.key].channel_dca_interval
+  channel_dca_sensitivity    = local.wireless_rrm_send[each.key].channel_dca_sensitivity
+  channel_dca_chan_width_max = local.wireless_rrm_send[each.key].channel_dca_chan_width_max
+  channel_load               = local.wireless_rrm_send[each.key].channel_load
+  channel_noise              = local.wireless_rrm_send[each.key].channel_noise
+  txpower_mode               = local.wireless_rrm_send[each.key].txpower_mode
+  coverage                   = local.wireless_rrm_send[each.key].coverage
+  monitor_measurement        = local.wireless_rrm_send[each.key].monitor_measurement
+}
+
+resource "iosxe_wireless_rrm_group" "wireless_rrm_group" {
+  for_each = { for e in local.wireless_dot11_bands : e.key => e if e.rrm.group_mode != null }
+  device   = each.value.device
+  band     = local.wireless_dot11_band_map[each.value.band]
+
+  group_mode = local.wireless_rrm_send[each.key].group_mode
 }
