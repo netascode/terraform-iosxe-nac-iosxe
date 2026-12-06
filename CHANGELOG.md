@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Add `wireless.mobility` (`wireless mobility` group name, MAC address, group keepalive interval and count, DSCP, and `group_members` peers) using the `iosxe_wireless_mobility` resource. Policy profiles now depend on it, so a profile's `mobility_anchors` are created after their mobility peers and removed before them
 - Order `wireless.management_interface_type: Loopback` explicitly: the wireless management interface now depends on `iosxe_interface_loopback`, so the loopback is created before the WMI points at it and the WMI is removed before the loopback
 - Fix a perpetual diff on `wireless.wlan_profiles` with `wmm: allowed`, the device default: `wmm` is now sent as null, like the default FT mode and PSK format
 - Fix a perpetual diff on `wireless.ap_join_profiles` when `country` is `unconfigured`, `ntp_ip`, `syslog_host`, `capwap_backup_primary_ip` or `capwap_backup_secondary_ip` is set to its device default (`0.0.0.0`, `255.255.255.255`), or `description`, `capwap_backup_primary_name` or `capwap_backup_secondary_name` is empty: the value is now sent as null, like the other defaulted profile settings
