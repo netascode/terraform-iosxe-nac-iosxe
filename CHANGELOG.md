@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Fix `line.consoles` and `line.vtys` with `transport_output` failing to plan (`Invalid index`): the protocols other than `all` and `none` are now passed to the provider as a list, in the order given, so more than one protocol (for example `transport output telnet ssh`) can be configured
 - Fix `policy.class_maps[].match.activated_service_templates` failing to plan (`service_name` is required): the schema defines it as a list of service template names, which are now mapped to `service_name`
 - Order `wireless.management_interface_type: Loopback` explicitly: the wireless management interface now depends on `iosxe_interface_loopback`, so the loopback is created before the WMI points at it and the WMI is removed before the loopback
 - Fix a perpetual diff on `wireless.wlan_profiles` with `wmm: allowed`, the device default: `wmm` is now sent as null, like the default FT mode and PSK format
