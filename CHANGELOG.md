@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Fix a perpetual diff on `snmp_server.groups[].v3_security_levels[]` with `access_acl_name`, `access_standard_acl` or `access_ipv6_acl`, and the extra `snmp-server group <name> v3 <level>` line left beside an entry with `context_node`: entries with `context_node` are now configured through the provider's `v3_security_context` list, and entries without it through `v3_security`, which IOS-XE 17.15 stores in separate lists. Requires the terraform-provider-iosxe release with CiscoDevNet/terraform-provider-iosxe#751
 - Fix `vrfs[].address_family_ipv4: false` (and `address_family_ipv6: false`) enabling the address family: a bare boolean (which the schema rejects; use `enable`) is now used as given instead of always enabling the address family. An object without `enable` still enables it
 - Fix `line.consoles` and `line.vtys` with `transport_output` failing to plan (`Invalid index`): the protocols other than `all` and `none` are now passed to the provider as a list, in the order given, so more than one protocol (for example `transport output telnet ssh`) can be configured
 - Fix `policy.class_maps[].match.activated_service_templates` failing to plan (`service_name` is required): the schema defines it as a list of service template names, which are now mapped to `service_name`
