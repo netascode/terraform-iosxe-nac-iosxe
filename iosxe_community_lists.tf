@@ -22,7 +22,7 @@ locals {
         entries = try(length(community_list.entries) == 0, true) ? null : [for e in community_list.entries : {
           entry = join(" ", concat([e.action], [
             for k in sort([
-              for c in try(e.communities, []) : format("%010d %s",
+              for c in distinct(try(e.communities, [])) : format("%010d %s",
                 contains(keys(local.community_list_well_known_values), c) ? local.community_list_well_known_values[c] : (
                   length(split(":", c)) == 2 ? tonumber(split(":", c)[0]) * 65536 + tonumber(split(":", c)[1]) : tonumber(c)
                 ),
