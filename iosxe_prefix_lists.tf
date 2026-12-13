@@ -30,6 +30,9 @@ locals {
 resource "iosxe_prefix_list" "prefix_list" {
   for_each = { for e in local.prefix_lists : e.key => e }
   device   = each.value.device
+  # Each instance owns one prefix list in a container shared with the others,
+  # so destroy must remove only this instance's entries.
+  delete_mode = "attributes"
 
   prefixes                = each.value.prefixes
   prefix_list_description = each.value.prefix_list_description

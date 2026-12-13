@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Fix removing one entry from `prefix_lists` or `ipv6_prefix_lists` deleting every IPv4 or IPv6 prefix list on the device until the next apply: each prefix list resource now uses `delete_mode = "attributes"`, so destroy removes only that prefix list's sequences and description
 - Fix `vrfs[].address_family_ipv4: false` (and `address_family_ipv6: false`) enabling the address family: a bare boolean (which the schema rejects; use `enable`) is now used as given instead of always enabling the address family. An object without `enable` still enables it
 - Fix `line.consoles` and `line.vtys` with `transport_output` failing to plan (`Invalid index`): the protocols other than `all` and `none` are now passed to the provider as a list, in the order given, so more than one protocol (for example `transport output telnet ssh`) can be configured
 - Fix `policy.class_maps[].match.activated_service_templates` failing to plan (`service_name` is required): the schema defines it as a list of service template names, which are now mapped to `service_name`
