@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Add `route_maps[].entries[].set.ipv6_address` (one IPv6 prefix list, like `set.ipv4_address`) and `set.ipv6_default_global_next_hop_addresses` (a list, like `set.ipv4_default_global_next_hop_addresses`) using the `iosxe_route_map` resource. The deprecated `set.ipv6_addresses` and `set.ipv6_default_global_next_hop` still work when their replacement is not set: the first entry of `set.ipv6_addresses` is used, since `set ipv6 address prefix-list` takes one prefix list, and `set.ipv6_default_global_next_hop` is passed as a one-item list
 - Fix `vrfs[].address_family_ipv4: false` (and `address_family_ipv6: false`) enabling the address family: a bare boolean (which the schema rejects; use `enable`) is now used as given instead of always enabling the address family. An object without `enable` still enables it
 - Fix `line.consoles` and `line.vtys` with `transport_output` failing to plan (`Invalid index`): the protocols other than `all` and `none` are now passed to the provider as a list, in the order given, so more than one protocol (for example `transport output telnet ssh`) can be configured
 - Fix `policy.class_maps[].match.activated_service_templates` failing to plan (`service_name` is required): the schema defines it as a list of service template names, which are now mapped to `service_name`
