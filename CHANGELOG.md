@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Add `aaa.privilege_command_mappings` (`privilege <mode> level <level> <command>`) using the `iosxe_privilege` resource, one resource per device and mode. Any change to a mode's mappings recreates the mode, and removed commands return to their default level
 - Add `wireless.mobility` (`wireless mobility` group name, MAC address, group keepalive interval and count, DSCP, and `group_members` peers) using the `iosxe_wireless_mobility` resource. Policy profiles now depend on it, so a profile's `mobility_anchors` are created after their mobility peers and removed before them
 - Add `trap_threshold_utilization` (`trap-threshold utilization`) to `wireless.rf_profiles` using the `iosxe_wireless_rf_profile` resource; the device default (80) is sent as null, like the other RF profile thresholds
 - Fix a perpetual diff on `snmp_server.groups[].v3_security_levels[]` with `access_acl_name`, `access_standard_acl` or `access_ipv6_acl`, and the extra `snmp-server group <name> v3 <level>` line left beside an entry with `context_node`: entries with `context_node` are now configured through the provider's `v3_security_context` list, and entries without it through `v3_security`, which IOS-XE 17.15 stores in separate lists. Requires terraform-provider-iosxe 1.3.0, the minimum provider version is now 1.3.0
