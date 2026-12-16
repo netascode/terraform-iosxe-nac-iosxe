@@ -285,6 +285,7 @@ No outputs.
 | [iosxe_wireless_ap_filter.wireless_ap_filter](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_filter) | resource |
 | [iosxe_wireless_ap_filter_priority.wireless_ap_filter_priority](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_filter_priority) | resource |
 | [iosxe_wireless_ap_join_profile.wireless_ap_join_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_join_profile) | resource |
+| [iosxe_wireless_ap_location.wireless_ap_location](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_location) | resource |
 | [iosxe_wireless_ap_packet_capture_profile.wireless_ap_packet_capture_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_packet_capture_profile) | resource |
 | [iosxe_wireless_ap_tag_source_priority.wireless_ap_tag_source_priority](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_tag_source_priority) | resource |
 | [iosxe_wireless_ap_tags.wireless_ap_tags](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_tags) | resource |
