@@ -211,6 +211,10 @@ resource "iosxe_wireless_dot11_band" "wireless_dot11_band" {
   cleanair_alarm_device_xbox         = try(each.value.cleanair_alarm_device["xbox"], null)
   cleanair_device_zigbee             = try(each.value.cleanair_device["zigbee"], null)
   cleanair_alarm_device_zigbee       = try(each.value.cleanair_alarm_device["zigbee"], null)
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
@@ -244,6 +248,10 @@ resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
   channel_zero_wait_dfs = local.wireless_rrm_send[each.key].channel_zero_wait_dfs
   tx_power_max          = local.wireless_rrm_send[each.key].tx_power_max
   tx_power_min          = local.wireless_rrm_send[each.key].tx_power_min
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 # The controller has an RRM entry per band and rejects deleting it; the provider only
