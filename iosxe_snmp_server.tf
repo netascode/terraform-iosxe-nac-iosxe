@@ -245,9 +245,8 @@ resource "iosxe_snmp_server" "snmp_server" {
   }]
   groups = try(length(local.device_config[each.value.name].snmp_server.groups) == 0, true) ? null : [for group in local.device_config[each.value.name].snmp_server.groups : {
     name = group.name
-    v3_security = try(length(group.v3_security_levels) == 0, true) ? null : [for e in group.v3_security_levels : {
+    v3_security = length([for e in try(group.v3_security_levels, []) : e if try(e.context_node, null) == null]) == 0 ? null : [for e in try(group.v3_security_levels, []) : {
       security_level      = try(e.security_level, null)
-      context_node        = try(e.context_node, null)
       match_node          = try(e.match_node, null)
       read_node           = try(e.read_node, null)
       write_node          = try(e.write_node, null)
@@ -255,7 +254,18 @@ resource "iosxe_snmp_server" "snmp_server" {
       access_ipv6_acl     = try(e.access_ipv6_acl, null)
       access_standard_acl = try(e.access_standard_acl, null)
       access_acl_name     = try(e.access_acl_name, null)
-    }]
+    } if try(e.context_node, null) == null]
+    v3_security_context = length([for e in try(group.v3_security_levels, []) : e if try(e.context_node, null) != null]) == 0 ? null : [for e in try(group.v3_security_levels, []) : {
+      security_level      = try(e.security_level, null)
+      context             = e.context_node
+      match_node          = try(e.match_node, null)
+      read_node           = try(e.read_node, null)
+      write_node          = try(e.write_node, null)
+      notify_node         = try(e.notify_node, null)
+      access_ipv6_acl     = try(e.access_ipv6_acl, null)
+      access_standard_acl = try(e.access_standard_acl, null)
+      access_acl_name     = try(e.access_acl_name, null)
+    } if try(e.context_node, null) != null]
   }]
   users = try(length(local.device_config[each.value.name].snmp_server.users) == 0, true) ? null : [for user in local.device_config[each.value.name].snmp_server.users : {
     username = try(user.name, null)
