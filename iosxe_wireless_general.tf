@@ -199,6 +199,10 @@ resource "iosxe_wireless_general" "wireless_general" {
       description = try(e.description, null)
     }
   ]
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_apf" "wireless_apf" {
@@ -217,6 +221,10 @@ resource "iosxe_wireless_apf" "wireless_apf" {
   security_dot1x_max_login_ignore_identity_response = local.wireless_global_send[each.key].security_dot1x_max_login_ignore_identity_response
   fra_interval                                      = local.wireless_global_send[each.key].fra_interval
   priming_controller                                = local.wireless_global_send[each.key].priming_controller
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 # The controller always keeps at least one country and rejects removing the last one.
@@ -229,6 +237,10 @@ resource "iosxe_wireless_country" "wireless_country" {
   for_each  = { for name, w in local.wireless_global : name => w if length(try(w.country, [])) > 0 }
   device    = each.key
   countries = [for c in each.value.country : { country_code = lower(c) }]
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_location" "wireless_location" {
@@ -237,6 +249,10 @@ resource "iosxe_wireless_location" "wireless_location" {
 
   nmsp                                 = local.wireless_global_send[each.key].nmsp
   nmsp_notification_interval_rssi_rfid = local.wireless_global_send[each.key].nmsp_notification_interval_rssi_rfid
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rogue" "wireless_rogue" {
@@ -244,6 +260,10 @@ resource "iosxe_wireless_rogue" "wireless_rogue" {
   device   = each.key
 
   network_assurance = local.wireless_global_send[each.key].wps_rogue_network_assurance
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rfid" "wireless_rfid" {
@@ -251,4 +271,8 @@ resource "iosxe_wireless_rfid" "wireless_rfid" {
   device   = each.key
 
   location_expiry_tags = local.wireless_global_send[each.key].location_expiry_tags
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
