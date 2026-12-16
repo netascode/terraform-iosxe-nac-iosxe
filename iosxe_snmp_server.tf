@@ -89,8 +89,8 @@ resource "iosxe_snmp_server" "snmp_server" {
   enable_traps_ospf_shamlink_neighbor                = try(local.device_config[each.value.name].snmp_server.traps.ospf_shamlink_neighbor, null)
   enable_traps_ospfv3_config_errors                  = try(local.device_config[each.value.name].snmp_server.traps.ospfv3_config_errors, null)
   enable_traps_ospfv3_config_state_change            = try(local.device_config[each.value.name].snmp_server.traps.ospfv3_config_state_change, null)
-  enable_traps_ospfv3_errors                         = try(local.device_config[each.value.name].snmp_server.traps.ospfv3_errors, null)
-  enable_traps_ospfv3_state_change                   = try(local.device_config[each.value.name].snmp_server.traps.ospfv3_state_change, null)
+  enable_traps_ospfv3_errors                         = try(local.device_config[each.value.name].snmp_server.traps.ospfv3_errors_legacy, null)
+  enable_traps_ospfv3_state_change                   = try(local.device_config[each.value.name].snmp_server.traps.ospfv3_state_change_legacy, null)
   enable_traps_pim_invalid_pim_message               = try(local.device_config[each.value.name].snmp_server.traps.pim_invalid_pim_message, null)
   enable_traps_pim_neighbor_change                   = try(local.device_config[each.value.name].snmp_server.traps.pim_neighbor_change, null)
   enable_traps_pim_rp_mapping_change                 = try(local.device_config[each.value.name].snmp_server.traps.pim_rp_mapping_change, null)
@@ -245,9 +245,8 @@ resource "iosxe_snmp_server" "snmp_server" {
   }]
   groups = try(length(local.device_config[each.value.name].snmp_server.groups) == 0, true) ? null : [for group in local.device_config[each.value.name].snmp_server.groups : {
     name = group.name
-    v3_security = try(length(group.v3_security_levels) == 0, true) ? null : [for e in group.v3_security_levels : {
+    v3_security = length([for e in try(group.v3_security_levels, []) : e if try(e.context_node, null) == null]) == 0 ? null : [for e in try(group.v3_security_levels, []) : {
       security_level      = try(e.security_level, null)
-      context_node        = try(e.context_node, null)
       match_node          = try(e.match_node, null)
       read_node           = try(e.read_node, null)
       write_node          = try(e.write_node, null)
@@ -255,7 +254,18 @@ resource "iosxe_snmp_server" "snmp_server" {
       access_ipv6_acl     = try(e.access_ipv6_acl, null)
       access_standard_acl = try(e.access_standard_acl, null)
       access_acl_name     = try(e.access_acl_name, null)
-    }]
+    } if try(e.context_node, null) == null]
+    v3_security_context = length([for e in try(group.v3_security_levels, []) : e if try(e.context_node, null) != null]) == 0 ? null : [for e in try(group.v3_security_levels, []) : {
+      security_level      = try(e.security_level, null)
+      context             = e.context_node
+      match_node          = try(e.match_node, null)
+      read_node           = try(e.read_node, null)
+      write_node          = try(e.write_node, null)
+      notify_node         = try(e.notify_node, null)
+      access_ipv6_acl     = try(e.access_ipv6_acl, null)
+      access_standard_acl = try(e.access_standard_acl, null)
+      access_acl_name     = try(e.access_acl_name, null)
+    } if try(e.context_node, null) != null]
   }]
   users = try(length(local.device_config[each.value.name].snmp_server.users) == 0, true) ? null : [for user in local.device_config[each.value.name].snmp_server.users : {
     username = try(user.name, null)
@@ -305,6 +315,7 @@ resource "iosxe_snmp_server" "snmp_server" {
   }
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub,
     iosxe_interface_loopback.loopback,

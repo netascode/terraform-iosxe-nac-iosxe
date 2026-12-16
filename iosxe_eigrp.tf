@@ -18,6 +18,12 @@ locals {
           ip       = try(network.ip, null)
           wildcard = try(network.wildcard, null)
         }]
+
+        af_interfaces = try(length(eigrp.af_interfaces) == 0, true) ? null : [for af_intf in eigrp.af_interfaces : {
+          interface         = try(af_intf.interface, null)
+          passive_interface = try(af_intf.passive_interface, null)
+          split_horizon     = try(af_intf.split_horizon, null)
+        }]
       } if try(eigrp.vrf, null) != null && try(eigrp.vrf, "") != ""
     ]
   ])
@@ -40,6 +46,12 @@ locals {
           ip       = try(network.ip, null)
           wildcard = try(network.wildcard, null)
         }]
+
+        af_interfaces = try(length(eigrp.af_interfaces) == 0, true) ? null : [for af_intf in eigrp.af_interfaces : {
+          interface         = try(af_intf.interface, null)
+          passive_interface = try(af_intf.passive_interface, null)
+          split_horizon     = try(af_intf.split_horizon, null)
+        }]
       } if try(eigrp.vrf, null) == null || try(eigrp.vrf, "") == ""
     ]
   ])
@@ -58,8 +70,10 @@ resource "iosxe_eigrp" "eigrp" {
   stub_connected    = each.value.stub_connected
   stub_summary      = each.value.stub_summary
   networks          = each.value.networks
+  af_interfaces     = each.value.af_interfaces
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub,
@@ -86,8 +100,10 @@ resource "iosxe_eigrp_vrf" "eigrp_vrf" {
   stub_connected    = each.value.stub_connected
   stub_summary      = each.value.stub_summary
   networks          = each.value.networks
+  af_interfaces     = each.value.af_interfaces
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_system.system,
     iosxe_interface_ethernet.ethernet,
