@@ -14,16 +14,57 @@ locals {
     "8" = "aes"
   }
 
+  # Device defaults for profile settings (C9800-CL 17.15 and 17.18, get-config
+  # with-defaults report-all on a new profile). The controller omits a non-boolean leaf at its
+  # default from get-config, so a value equal to its default is sent as null and
+  # the device keeps its default; otherwise each one shows a diff on every plan.
+  wireless_ap_join_profile_device_defaults = {
+    association_limit                                     = 0
+    capwap_backup_primary_name                            = ""
+    capwap_backup_primary_ip                              = "0.0.0.0"
+    capwap_backup_secondary_ip                            = "0.0.0.0"
+    capwap_backup_secondary_name                          = ""
+    capwap_retransmit_count                               = 5
+    capwap_retransmit_interval                            = 3
+    capwap_timers_discovery_timeout                       = 10
+    capwap_timers_fast_heartbeat_timeout                  = 0
+    capwap_timers_heartbeat_timeout                       = 30
+    capwap_timers_primary_discovery_timeout               = 120
+    capwap_timers_primed_join_timeout                     = 0
+    capwap_window_size                                    = 1
+    country                                               = "unconfigured"
+    description                                           = ""
+    dot1x_eap_type                                        = "dot1x-eap-fast"
+    mesh_profile                                          = "default-mesh-profile"
+    ntp_ip                                                = "0.0.0.0"
+    rogue_detection_min_rssi                              = -90
+    rogue_detection_min_transient_time                    = 0
+    rogue_detection_report_interval                       = 10
+    statistics_ap_radio_monitoring_sampling_interval      = 720
+    statistics_ap_system_monitoring_alarm_hold_time       = 6
+    statistics_ap_system_monitoring_alarm_retransmit_time = 0
+    statistics_ap_system_monitoring_cpu_threshold         = 0
+    statistics_ap_system_monitoring_mem_threshold         = 0
+    statistics_ap_system_monitoring_sampling_interval     = 30
+    statistics_ap_system_monitoring_stats_interval        = 300
+    statistics_traffic_distribution_interval              = 300
+    stats_timer                                           = 180
+    syslog_facility                                       = "facility-kern"
+    syslog_host                                           = "255.255.255.255"
+    syslog_level                                          = "syslog-level-information"
+    tcp_adjust_mss_size                                   = 1250
+  }
+
   wireless_ap_join_profiles = flatten([
     for device in local.devices : [
       for prof in try(local.device_config[device.name].wireless.ap_join_profiles, []) : {
         key         = format("%s/%s", device.name, prof.name)
         device      = device.name
         name        = prof.name
-        description = try(prof.description, null)
+        description = try(prof.description, null) == local.wireless_ap_join_profile_device_defaults.description ? null : try(prof.description, null)
 
-        capwap_window_size = try(prof.capwap_window_size, null)
-        country            = try(lower(prof.country), null)
+        capwap_window_size = try(prof.capwap_window_size, null) == local.wireless_ap_join_profile_device_defaults.capwap_window_size ? null : try(prof.capwap_window_size, null)
+        country            = try(lower(prof.country), null) == local.wireless_ap_join_profile_device_defaults.country ? null : try(lower(prof.country), null)
         ssh                = try(prof.ssh, null)
 
         mgmtuser_username      = try(prof.mgmtuser_username, null)
@@ -32,36 +73,36 @@ locals {
         mgmtuser_secret        = try(prof.mgmtuser_secret, null)
         mgmtuser_secret_type   = try(local.wireless_ap_join_profile_password_types[tostring(prof.mgmtuser_secret_type)], null)
 
-        ntp_ip            = try(prof.ntp_ip, null)
-        syslog_host       = try(prof.syslog_host, null)
-        syslog_facility   = try("facility-${prof.syslog_facility}", null)
-        syslog_level      = try(local.wireless_ap_join_profile_syslog_levels[prof.syslog_level], null)
+        ntp_ip            = try(prof.ntp_ip, null) == local.wireless_ap_join_profile_device_defaults.ntp_ip ? null : try(prof.ntp_ip, null)
+        syslog_host       = try(prof.syslog_host, null) == local.wireless_ap_join_profile_device_defaults.syslog_host ? null : try(prof.syslog_host, null)
+        syslog_facility   = try("facility-${prof.syslog_facility}", null) == local.wireless_ap_join_profile_device_defaults.syslog_facility ? null : try("facility-${prof.syslog_facility}", null)
+        syslog_level      = try(local.wireless_ap_join_profile_syslog_levels[prof.syslog_level], null) == local.wireless_ap_join_profile_device_defaults.syslog_level ? null : try(local.wireless_ap_join_profile_syslog_levels[prof.syslog_level], null)
         apphost           = try(prof.apphost, null)
-        association_limit = try(prof.association_limit, null)
+        association_limit = try(prof.association_limit, null) == local.wireless_ap_join_profile_device_defaults.association_limit ? null : try(prof.association_limit, null)
         awips             = try(prof.awips, null)
         awips_forensic    = try(prof.awips_forensic, null)
 
-        capwap_retransmit_count              = try(prof.capwap_retransmit_count, null)
-        capwap_retransmit_interval           = try(prof.capwap_retransmit_interval, null)
-        capwap_timers_discovery_timeout      = try(prof.capwap_timers_discovery_timeout, null)
-        capwap_timers_fast_heartbeat_timeout = try(prof.capwap_timers_fast_heartbeat_timeout, null)
-        capwap_timers_heartbeat_timeout      = try(prof.capwap_timers_heartbeat_timeout, null)
-        capwap_timers_primed_join_timeout    = try(prof.capwap_timers_primed_join_timeout, null)
+        capwap_retransmit_count              = try(prof.capwap_retransmit_count, null) == local.wireless_ap_join_profile_device_defaults.capwap_retransmit_count ? null : try(prof.capwap_retransmit_count, null)
+        capwap_retransmit_interval           = try(prof.capwap_retransmit_interval, null) == local.wireless_ap_join_profile_device_defaults.capwap_retransmit_interval ? null : try(prof.capwap_retransmit_interval, null)
+        capwap_timers_discovery_timeout      = try(prof.capwap_timers_discovery_timeout, null) == local.wireless_ap_join_profile_device_defaults.capwap_timers_discovery_timeout ? null : try(prof.capwap_timers_discovery_timeout, null)
+        capwap_timers_fast_heartbeat_timeout = try(prof.capwap_timers_fast_heartbeat_timeout, null) == local.wireless_ap_join_profile_device_defaults.capwap_timers_fast_heartbeat_timeout ? null : try(prof.capwap_timers_fast_heartbeat_timeout, null)
+        capwap_timers_heartbeat_timeout      = try(prof.capwap_timers_heartbeat_timeout, null) == local.wireless_ap_join_profile_device_defaults.capwap_timers_heartbeat_timeout ? null : try(prof.capwap_timers_heartbeat_timeout, null)
+        capwap_timers_primed_join_timeout    = try(prof.capwap_timers_primed_join_timeout, null) == local.wireless_ap_join_profile_device_defaults.capwap_timers_primed_join_timeout ? null : try(prof.capwap_timers_primed_join_timeout, null)
         capwap_fallback                      = try(prof.capwap_fallback, null)
 
         # N+1 attributes
-        capwap_timers_primary_discovery_timeout = try(prof.capwap_timers_primary_discovery_timeout, null)
-        capwap_backup_primary_name              = try(prof.capwap_backup_primary_name, null)
-        capwap_backup_primary_ip                = try(prof.capwap_backup_primary_ip, null)
-        capwap_backup_secondary_name            = try(prof.capwap_backup_secondary_name, null)
-        capwap_backup_secondary_ip              = try(prof.capwap_backup_secondary_ip, null)
+        capwap_timers_primary_discovery_timeout = try(prof.capwap_timers_primary_discovery_timeout, null) == local.wireless_ap_join_profile_device_defaults.capwap_timers_primary_discovery_timeout ? null : try(prof.capwap_timers_primary_discovery_timeout, null)
+        capwap_backup_primary_name              = try(prof.capwap_backup_primary_name, null) == local.wireless_ap_join_profile_device_defaults.capwap_backup_primary_name ? null : try(prof.capwap_backup_primary_name, null)
+        capwap_backup_primary_ip                = try(prof.capwap_backup_primary_ip, null) == local.wireless_ap_join_profile_device_defaults.capwap_backup_primary_ip ? null : try(prof.capwap_backup_primary_ip, null)
+        capwap_backup_secondary_name            = try(prof.capwap_backup_secondary_name, null) == local.wireless_ap_join_profile_device_defaults.capwap_backup_secondary_name ? null : try(prof.capwap_backup_secondary_name, null)
+        capwap_backup_secondary_ip              = try(prof.capwap_backup_secondary_ip, null) == local.wireless_ap_join_profile_device_defaults.capwap_backup_secondary_ip ? null : try(prof.capwap_backup_secondary_ip, null)
 
         # Explicit-set rule: list present -> set both booleans, absent -> null
         capwap_discovery_private = try(contains(prof.capwap_discovery, "private"), null)
         capwap_discovery_public  = try(contains(prof.capwap_discovery, "public"), null)
 
         cdp                 = try(prof.cdp, null)
-        dot1x_eap_type      = try("dot1x-${prof.dot1x_eap_type}", null)
+        dot1x_eap_type      = try("dot1x-${prof.dot1x_eap_type}", null) == local.wireless_ap_join_profile_device_defaults.dot1x_eap_type ? null : try("dot1x-${prof.dot1x_eap_type}", null)
         dot1x_username      = try(prof.dot1x_username, null)
         dot1x_password      = try(prof.dot1x_password, null)
         dot1x_password_type = try(local.wireless_ap_join_profile_password_types[tostring(prof.dot1x_password_type)], null)
@@ -69,29 +110,29 @@ locals {
         ip_dhcp_fallback    = try(prof.ip_dhcp_fallback, null)
         lag                 = try(prof.lag, null)
         led                 = try(prof.led, null)
-        mesh_profile        = try(prof.mesh_profile, null)
+        mesh_profile        = try(prof.mesh_profile, null) == local.wireless_ap_join_profile_device_defaults.mesh_profile ? null : try(prof.mesh_profile, null)
 
         rogue_detection_enable             = try(prof.rogue_detection_enable, null)
-        rogue_detection_min_rssi           = try(prof.rogue_detection_min_rssi, null)
-        rogue_detection_min_transient_time = try(prof.rogue_detection_min_transient_time, null)
-        rogue_detection_report_interval    = try(prof.rogue_detection_report_interval, null)
+        rogue_detection_min_rssi           = try(prof.rogue_detection_min_rssi, null) == local.wireless_ap_join_profile_device_defaults.rogue_detection_min_rssi ? null : try(prof.rogue_detection_min_rssi, null)
+        rogue_detection_min_transient_time = try(prof.rogue_detection_min_transient_time, null) == local.wireless_ap_join_profile_device_defaults.rogue_detection_min_transient_time ? null : try(prof.rogue_detection_min_transient_time, null)
+        rogue_detection_report_interval    = try(prof.rogue_detection_report_interval, null) == local.wireless_ap_join_profile_device_defaults.rogue_detection_report_interval ? null : try(prof.rogue_detection_report_interval, null)
 
         statistics_ap_system_monitoring_enable                = try(prof.statistics_ap_system_monitoring_enable, null)
         statistics_ap_system_monitoring_alarm_enable          = try(prof.statistics_ap_system_monitoring_alarm_enable, null)
-        statistics_ap_system_monitoring_alarm_hold_time       = try(prof.statistics_ap_system_monitoring_alarm_hold_time, null)
-        statistics_ap_system_monitoring_alarm_retransmit_time = try(prof.statistics_ap_system_monitoring_alarm_retransmit_time, null)
-        statistics_ap_system_monitoring_cpu_threshold         = try(prof.statistics_ap_system_monitoring_cpu_threshold, null)
-        statistics_ap_system_monitoring_mem_threshold         = try(prof.statistics_ap_system_monitoring_mem_threshold, null)
-        statistics_ap_system_monitoring_sampling_interval     = try(prof.statistics_ap_system_monitoring_sampling_interval, null)
-        statistics_ap_system_monitoring_stats_interval        = try(prof.statistics_ap_system_monitoring_stats_interval, null)
+        statistics_ap_system_monitoring_alarm_hold_time       = try(prof.statistics_ap_system_monitoring_alarm_hold_time, null) == local.wireless_ap_join_profile_device_defaults.statistics_ap_system_monitoring_alarm_hold_time ? null : try(prof.statistics_ap_system_monitoring_alarm_hold_time, null)
+        statistics_ap_system_monitoring_alarm_retransmit_time = try(prof.statistics_ap_system_monitoring_alarm_retransmit_time, null) == local.wireless_ap_join_profile_device_defaults.statistics_ap_system_monitoring_alarm_retransmit_time ? null : try(prof.statistics_ap_system_monitoring_alarm_retransmit_time, null)
+        statistics_ap_system_monitoring_cpu_threshold         = try(prof.statistics_ap_system_monitoring_cpu_threshold, null) == local.wireless_ap_join_profile_device_defaults.statistics_ap_system_monitoring_cpu_threshold ? null : try(prof.statistics_ap_system_monitoring_cpu_threshold, null)
+        statistics_ap_system_monitoring_mem_threshold         = try(prof.statistics_ap_system_monitoring_mem_threshold, null) == local.wireless_ap_join_profile_device_defaults.statistics_ap_system_monitoring_mem_threshold ? null : try(prof.statistics_ap_system_monitoring_mem_threshold, null)
+        statistics_ap_system_monitoring_sampling_interval     = try(prof.statistics_ap_system_monitoring_sampling_interval, null) == local.wireless_ap_join_profile_device_defaults.statistics_ap_system_monitoring_sampling_interval ? null : try(prof.statistics_ap_system_monitoring_sampling_interval, null)
+        statistics_ap_system_monitoring_stats_interval        = try(prof.statistics_ap_system_monitoring_stats_interval, null) == local.wireless_ap_join_profile_device_defaults.statistics_ap_system_monitoring_stats_interval ? null : try(prof.statistics_ap_system_monitoring_stats_interval, null)
         statistics_traffic_distribution                       = try(prof.statistics_traffic_distribution, null)
-        statistics_traffic_distribution_interval              = try(prof.statistics_traffic_distribution_interval, null)
+        statistics_traffic_distribution_interval              = try(prof.statistics_traffic_distribution_interval, null) == local.wireless_ap_join_profile_device_defaults.statistics_traffic_distribution_interval ? null : try(prof.statistics_traffic_distribution_interval, null)
         statistics_ap_radio_monitoring_enable                 = try(prof.statistics_ap_radio_monitoring_enable, null)
-        statistics_ap_radio_monitoring_sampling_interval      = try(prof.statistics_ap_radio_monitoring_sampling_interval, null)
-        stats_timer                                           = try(prof.stats_timer, null)
+        statistics_ap_radio_monitoring_sampling_interval      = try(prof.statistics_ap_radio_monitoring_sampling_interval, null) == local.wireless_ap_join_profile_device_defaults.statistics_ap_radio_monitoring_sampling_interval ? null : try(prof.statistics_ap_radio_monitoring_sampling_interval, null)
+        stats_timer                                           = try(prof.stats_timer, null) == local.wireless_ap_join_profile_device_defaults.stats_timer ? null : try(prof.stats_timer, null)
 
         tcp_adjust_mss_enable = try(prof.tcp_adjust_mss_enable, null)
-        tcp_adjust_mss_size   = try(prof.tcp_adjust_mss_size, null)
+        tcp_adjust_mss_size   = try(prof.tcp_adjust_mss_size, null) == local.wireless_ap_join_profile_device_defaults.tcp_adjust_mss_size ? null : try(prof.tcp_adjust_mss_size, null)
         ble_scan              = try(prof.ble_scan, null)
       }
     ]
@@ -164,9 +205,14 @@ resource "iosxe_wireless_ap_join_profile" "wireless_ap_join_profile" {
   tcp_adjust_mss_enable                                 = each.value.tcp_adjust_mss_enable
   tcp_adjust_mss_size                                   = each.value.tcp_adjust_mss_size
   ble_scan                                              = each.value.ble_scan
+
+  depends_on = [iosxe_cli.cli_pre_9, iosxe_wireless_mesh_profile.wireless_mesh_profile]
 }
 
 locals {
+  # A site tag uses default-ap-profile and default-flex-profile by default
+  # (Cisco-IOS-XE-wireless-site-cfg, 17.15.1 and 17.18.1). The controller omits
+  # a default leaf from get-config, so naming a built-in profile is sent as null.
   wireless_site_tags = flatten([
     for device in local.devices : [
       for tag in try(local.device_config[device.name].wireless.site_tags, []) : {
@@ -174,9 +220,9 @@ locals {
         device          = device.name
         site_tag_name   = tag.name
         description     = try(tag.description, null)
-        ap_join_profile = try(tag.ap_join_profile, null)
+        ap_join_profile = try(tag.ap_join_profile, null) == "default-ap-profile" ? null : try(tag.ap_join_profile, null)
         local_site      = try(tag.local_site, null)
-        flex_profile    = try(tag.flex_profile, null)
+        flex_profile    = try(tag.flex_profile, null) == "default-flex-profile" ? null : try(tag.flex_profile, null)
         # The device omits load at its YANG default (0) even when set explicitly,
         # so 0 is sent as null (removes the leaf) to keep plans idempotent.
         load = try(tag.load, 0) == 0 ? null : tag.load
@@ -196,5 +242,9 @@ resource "iosxe_wireless_site_tag" "wireless_site_tag" {
   flex_profile    = each.value.flex_profile
   load            = each.value.load
 
-  depends_on = [iosxe_wireless_ap_join_profile.wireless_ap_join_profile]
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+    iosxe_wireless_ap_join_profile.wireless_ap_join_profile,
+    iosxe_wireless_flex_profile.wireless_flex_profile,
+  ]
 }

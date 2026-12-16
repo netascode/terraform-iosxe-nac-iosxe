@@ -8,8 +8,8 @@ locals {
         description         = try(vrf.description, null)
         rd                  = try(vrf.route_distinguisher, null)
         rd_auto             = try(vrf.rd_auto, null)
-        address_family_ipv4 = try(vrf.address_family_ipv4.enable, try(vrf.address_family_ipv4, null) != null ? true : null)
-        address_family_ipv6 = try(vrf.address_family_ipv6.enable, try(vrf.address_family_ipv6, null) != null ? true : null)
+        address_family_ipv4 = try(vrf.address_family_ipv4.enable, tobool(vrf.address_family_ipv4), try(vrf.address_family_ipv4, null) != null ? true : null)
+        address_family_ipv6 = try(vrf.address_family_ipv6.enable, tobool(vrf.address_family_ipv6), try(vrf.address_family_ipv6, null) != null ? true : null)
 
         vpn_id = try(vrf.vpn_id, null)
 
@@ -181,4 +181,8 @@ resource "iosxe_vrf" "vrf" {
   ipv4_mdt_overlay_use_bgp_spt_only                       = each.value.ipv4_mdt_overlay_use_bgp_spt_only
   ipv4_mdt_data_multicast                                 = each.value.ipv4_mdt_data_multicast
   ipv4_mdt_data_threshold                                 = each.value.ipv4_mdt_data_threshold
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
