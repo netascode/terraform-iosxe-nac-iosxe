@@ -365,7 +365,12 @@ resource "iosxe_wireless_ap_tags" "wireless_ap_tags" {
   device = each.key
   items  = each.value
 
-  depends_on = [iosxe_wireless_site_tag.wireless_site_tag]
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+    iosxe_wireless_policy_tag.wireless_policy_tag,
+    iosxe_wireless_site_tag.wireless_site_tag,
+    iosxe_wireless_rf_tag.wireless_rf_tag,
+  ]
 }
 
 resource "iosxe_wireless_ap_filter" "wireless_ap_filter" {
@@ -379,7 +384,12 @@ resource "iosxe_wireless_ap_filter" "wireless_ap_filter" {
   tag_rf        = each.value.tag_rf
   filter_type   = "ap-filter-type-tag" # only tag filters are modeled
 
-  depends_on = [iosxe_wireless_site_tag.wireless_site_tag]
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+    iosxe_wireless_policy_tag.wireless_policy_tag,
+    iosxe_wireless_site_tag.wireless_site_tag,
+    iosxe_wireless_rf_tag.wireless_rf_tag,
+  ]
 }
 
 # Created after and destroyed before the filters: the device rejects a priority that references a
@@ -390,7 +400,10 @@ resource "iosxe_wireless_ap_filter_priority" "wireless_ap_filter_priority" {
   device     = each.key
   priorities = each.value
 
-  depends_on = [iosxe_wireless_ap_filter.wireless_ap_filter]
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+    iosxe_wireless_ap_filter.wireless_ap_filter,
+  ]
 }
 
 # Destroying this resource restores the factory order (2 = filter, 3 = ap); the fixed priorities
@@ -400,4 +413,8 @@ resource "iosxe_wireless_ap_tag_source_priority" "wireless_ap_tag_source_priorit
 
   device     = each.key
   priorities = each.value
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
