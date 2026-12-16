@@ -73,8 +73,8 @@ locals {
           set_ip_next_hop_self                       = try(e.set.ipv4_next_hop_self, null)
           set_ip_next_hop_unchanged                  = try(e.set.ipv4_next_hop_unchanged, null)
           set_ip_qos_group                           = try(e.set.ipv4_qos_group, null)
-          set_ipv6_address                           = try(e.set.ipv6_addresses, null)
-          set_ipv6_default_global_next_hop           = try(e.set.ipv6_default_global_next_hop, null)
+          set_ipv6_address                           = try(e.set.ipv6_address, null) != null ? e.set.ipv6_address : try(e.set.ipv6_addresses[0], null)
+          set_ipv6_default_global_next_hop           = try(e.set.ipv6_default_global_next_hop_addresses, null) != null ? e.set.ipv6_default_global_next_hop_addresses : try(e.set.ipv6_default_global_next_hop, null) != null ? [e.set.ipv6_default_global_next_hop] : null
           set_ipv6_default_next_hop                  = try(e.set.ipv6_default_next_hop_addresses, null)
           set_ipv6_next_hop                          = try(e.set.ipv6_next_hop_addresses, null)
           set_level_1                                = try(e.set.level_1, null)
