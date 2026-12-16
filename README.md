@@ -280,6 +280,7 @@ No outputs.
 | [iosxe_vrf.vrf](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/vrf) | resource |
 | [iosxe_vtp.vtp](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/vtp) | resource |
 | [iosxe_wireless_ap_join_profile.wireless_ap_join_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_join_profile) | resource |
+| [iosxe_wireless_ap_packet_capture_profile.wireless_ap_packet_capture_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_packet_capture_profile) | resource |
 | [iosxe_wireless_flex_profile.wireless_flex_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_flex_profile) | resource |
 | [iosxe_wireless_mesh_profile.wireless_mesh_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_mesh_profile) | resource |
 | [iosxe_wireless_mobility.wireless_mobility](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_mobility) | resource |
