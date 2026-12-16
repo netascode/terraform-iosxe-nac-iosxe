@@ -124,6 +124,10 @@ resource "iosxe_wireless_dot11_band" "wireless_dot11_band" {
   cleanair_alarm_device_xbox         = try(each.value.cleanair_alarm_device["xbox"], null)
   cleanair_device_zigbee             = try(each.value.cleanair_device["zigbee"], null)
   cleanair_alarm_device_zigbee       = try(each.value.cleanair_alarm_device["zigbee"], null)
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
@@ -149,4 +153,8 @@ resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
   data_rate_54m           = try(local.wireless_rf_rate_map[each.value.b.rate_54m], null) == local.wireless_rf_yang_defaults.data_rate_54m ? null : try(local.wireless_rf_rate_map[each.value.b.rate_54m], null)
   rx_sop_threshold        = try("rrm-ewlc-rxsensop-threshold-${each.value.b.rx_sop_threshold}", null) == local.wireless_dot11_yang_defaults.rx_sop_threshold ? null : try("rrm-ewlc-rxsensop-threshold-${each.value.b.rx_sop_threshold}", null)
   rx_sop_threshold_custom = try(each.value.b.rx_sop_threshold_custom, null) == local.wireless_dot11_yang_defaults.rx_sop_threshold_custom ? null : try(each.value.b.rx_sop_threshold_custom, null)
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
