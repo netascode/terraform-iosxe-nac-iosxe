@@ -40,5 +40,6 @@ resource "iosxe_mdt_subscription" "mdt_subscription" {
 
   depends_on = [
     iosxe_cli.cli_pre_9,
+    iosxe_vrf.vrf,
   ]
 }
