@@ -22,6 +22,9 @@ resource "iosxe_interface_bdi" "bdi" {
   mac_address = each.value.mac_address
   ip_mtu      = each.value.ip_mtu
 
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 ##### ETHERNETS #####
@@ -80,10 +83,24 @@ locals {
           address    = addr
           link_local = true
         }]
-        ipv6_address_autoconfig_default = try(int.ipv6.address_autoconfig_default, null)
-        ipv6_address_dhcp               = try(int.ipv6.address_dhcp, null)
-        ipv6_mtu                        = try(int.ipv6.mtu, null)
-        ipv6_nd_ra_suppress_all         = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_address_autoconfig_default  = try(int.ipv6.address_autoconfig_default, null)
+        ipv6_address_dhcp                = try(int.ipv6.address_dhcp, null)
+        ipv6_mtu                         = try(int.ipv6.mtu, null)
+        ipv6_nd_ra_suppress_all          = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_dhcp_client_pd              = try(int.ipv6.dhcp_client_pd, null)
+        ipv6_dhcp_client_pd_rapid_commit = try(int.ipv6.dhcp_client_pd_rapid_commit, null)
+        ipv6_dhcp_relay_trust            = try(int.ipv6.dhcp_relay_trust, null)
+        ipv6_dhcp_relay_option_vpn       = try(int.ipv6.dhcp_relay_option_vpn, null)
+        ipv6_dhcp_servers = try(length(int.ipv6.dhcp_servers) == 0, true) ? null : [for srv in int.ipv6.dhcp_servers : {
+          pool_name    = try(srv.pool_name, null)
+          allow_hint   = try(srv.allow_hint, null)
+          rapid_commit = try(srv.rapid_commit, null)
+          preference   = try(srv.preference, null)
+        }]
+        ipv6_dhcp_relay_destinations = try(length(int.ipv6.dhcp_relay_destinations) == 0, true) ? null : [for rd in int.ipv6.dhcp_relay_destinations : {
+          address   = try(rd.address, null)
+          interface = try(rd.interface, null)
+        }]
         ipv6_flow_monitors = try(length(int.ipv6.flow_monitors) == 0, true) ? null : [for fm in int.ipv6.flow_monitors : {
           name      = try(fm.name, null)
           direction = try(fm.direction, null)
@@ -268,26 +285,42 @@ locals {
           level = try(level.level, null)
           value = try(level.value, null)
         }]
-        authentication_periodic                    = try(int.network_access_control.authentication_periodic, null)
-        authentication_timer_reauthenticate        = try(int.network_access_control.authentication_timer_reauthenticate, null)
-        authentication_timer_reauthenticate_server = try(int.network_access_control.authentication_timer_reauthenticate_server, null)
-        mab                                        = try(int.network_access_control.mab, null)
-        mab_eap                                    = try(int.network_access_control.mab_eap, null)
-        dot1x_pae                                  = try(int.network_access_control.dot1x_pae, null)
-        dot1x_timeout_auth_period                  = try(int.network_access_control.dot1x_timeout_auth_period, null)
-        dot1x_timeout_held_period                  = try(int.network_access_control.dot1x_timeout_held_period, null)
-        dot1x_timeout_quiet_period                 = try(int.network_access_control.dot1x_timeout_quiet_period, null)
-        dot1x_timeout_ratelimit_period             = try(int.network_access_control.dot1x_timeout_ratelimit_period, null)
-        dot1x_timeout_server_timeout               = try(int.network_access_control.dot1x_timeout_server_timeout, null)
-        dot1x_timeout_start_period                 = try(int.network_access_control.dot1x_timeout_start_period, null)
-        dot1x_timeout_supp_timeout                 = try(int.network_access_control.dot1x_timeout_supp_timeout, null)
-        dot1x_timeout_tx_period                    = try(int.network_access_control.dot1x_timeout_tx_period, null)
-        dot1x_max_reauth_req                       = try(int.network_access_control.dot1x_max_reauth_req, null)
-        dot1x_max_req                              = try(int.network_access_control.dot1x_max_req, null)
-        cdp_enable                                 = try(int.cdp, null)
-        cdp_tlv_app                                = try(int.cdp_tlv_app, null)
-        cdp_tlv_location                           = try(int.cdp_tlv_location, null)
-        cdp_tlv_server_location                    = try(int.cdp_tlv_server_location, null)
+        authentication_order_dot1x                      = try(int.network_access_control.authentication_order_dot1x, null)
+        authentication_order_dot1x_mab                  = try(int.network_access_control.authentication_order_dot1x_mab, null)
+        authentication_order_dot1x_webauth              = try(int.network_access_control.authentication_order_dot1x_webauth, null)
+        authentication_order_mab                        = try(int.network_access_control.authentication_order_mab, null)
+        authentication_order_mab_dot1x                  = try(int.network_access_control.authentication_order_mab_dot1x, null)
+        authentication_order_mab_webauth                = try(int.network_access_control.authentication_order_mab_webauth, null)
+        authentication_order_webauth                    = try(int.network_access_control.authentication_order_webauth, null)
+        authentication_priority_dot1x                   = try(int.network_access_control.authentication_priority_dot1x, null)
+        authentication_priority_dot1x_mab               = try(int.network_access_control.authentication_priority_dot1x_mab, null)
+        authentication_priority_dot1x_webauth           = try(int.network_access_control.authentication_priority_dot1x_webauth, null)
+        authentication_priority_mab                     = try(int.network_access_control.authentication_priority_mab, null)
+        authentication_priority_mab_dot1x               = try(int.network_access_control.authentication_priority_mab_dot1x, null)
+        authentication_priority_mab_webauth             = try(int.network_access_control.authentication_priority_mab_webauth, null)
+        authentication_priority_webauth                 = try(int.network_access_control.authentication_priority_webauth, null)
+        authentication_event_fail_action_authorize_vlan = try(int.network_access_control.authentication_event_fail_action_authorize_vlan, null)
+        authentication_event_fail_action_next_method    = try(int.network_access_control.authentication_event_fail_action_next_method, null)
+        authentication_periodic                         = try(int.network_access_control.authentication_periodic, null)
+        authentication_timer_reauthenticate             = try(int.network_access_control.authentication_timer_reauthenticate, null)
+        authentication_timer_reauthenticate_server      = try(int.network_access_control.authentication_timer_reauthenticate_server, null)
+        mab                                             = try(int.network_access_control.mab, null)
+        mab_eap                                         = try(int.network_access_control.mab_eap, null)
+        dot1x_pae                                       = try(int.network_access_control.dot1x_pae, null)
+        dot1x_timeout_auth_period                       = try(int.network_access_control.dot1x_timeout_auth_period, null)
+        dot1x_timeout_held_period                       = try(int.network_access_control.dot1x_timeout_held_period, null)
+        dot1x_timeout_quiet_period                      = try(int.network_access_control.dot1x_timeout_quiet_period, null)
+        dot1x_timeout_ratelimit_period                  = try(int.network_access_control.dot1x_timeout_ratelimit_period, null)
+        dot1x_timeout_server_timeout                    = try(int.network_access_control.dot1x_timeout_server_timeout, null)
+        dot1x_timeout_start_period                      = try(int.network_access_control.dot1x_timeout_start_period, null)
+        dot1x_timeout_supp_timeout                      = try(int.network_access_control.dot1x_timeout_supp_timeout, null)
+        dot1x_timeout_tx_period                         = try(int.network_access_control.dot1x_timeout_tx_period, null)
+        dot1x_max_reauth_req                            = try(int.network_access_control.dot1x_max_reauth_req, null)
+        dot1x_max_req                                   = try(int.network_access_control.dot1x_max_req, null)
+        cdp_enable                                      = try(int.cdp, null)
+        cdp_tlv_app                                     = try(int.cdp_tlv_app, null)
+        cdp_tlv_location                                = try(int.cdp_tlv_location, null)
+        cdp_tlv_server_location                         = try(int.cdp_tlv_server_location, null)
         evpn_ethernet_segments = try(length(int.evpn_ethernet_segments) == 0, true) ? null : [for es in int.evpn_ethernet_segments : {
           es_value = try(es.es_value, null)
         }]
@@ -319,125 +352,148 @@ resource "iosxe_interface_ethernet" "ethernet" {
   for_each = { for v in local.interfaces_ethernets : v.key => v if v.managed && !strcontains(v.id, ".") }
   device   = each.value.device
 
-  type                                       = each.value.type
-  name                                       = each.value.id
-  media_type                                 = each.value.media_type
-  bandwidth                                  = each.value.bandwidth
-  mtu                                        = each.value.mtu
-  description                                = each.value.description
-  shutdown                                   = each.value.shutdown
-  vrf_forwarding                             = each.value.vrf_forwarding
-  ipv4_address                               = each.value.ipv4_address
-  ipv4_address_mask                          = each.value.ipv4_address_mask
-  ipv4_address_dhcp                          = each.value.ipv4_address_dhcp
-  ip_proxy_arp                               = each.value.ip_proxy_arp
-  ip_arp_inspection_trust                    = each.value.ip_arp_inspection_trust
-  ip_arp_inspection_limit_rate               = each.value.ip_arp_inspection_limit_rate
-  ip_dhcp_snooping_trust                     = each.value.ip_dhcp_snooping_trust
-  ip_dhcp_relay_source_interface             = each.value.ip_dhcp_relay_source_interface
-  ip_dhcp_relay_information_option_vpn_id    = each.value.ip_dhcp_relay_information_option_vpn_id
-  helper_addresses                           = each.value.helper_addresses
-  ip_access_group_in                         = each.value.ip_access_group_in
-  ip_access_group_in_enable                  = each.value.ip_access_group_in_enable
-  ip_access_group_out                        = each.value.ip_access_group_out
-  ip_access_group_out_enable                 = each.value.ip_access_group_out_enable
-  ip_flow_monitors                           = each.value.ip_flow_monitors
-  ip_nbar_protocol_discovery                 = each.value.ip_nbar_protocol_discovery
-  ip_redirects                               = each.value.ip_redirects
-  ip_unreachables                            = each.value.ip_unreachables
-  ip_verify_unicast_source_reachable_via     = each.value.ip_verify_unicast_source_reachable_via
-  ip_verify_unicast_source_allow_self_ping   = each.value.ip_verify_unicast_source_allow_self_ping
-  ip_verify_unicast_source_allow_default     = each.value.ip_verify_unicast_source_allow_default
-  ip_igmp_version                            = each.value.ip_igmp_version
-  unnumbered                                 = each.value.unnumbered
-  ipv6_address_autoconfig_default            = each.value.ipv6_address_autoconfig_default
-  ipv6_address_dhcp                          = each.value.ipv6_address_dhcp
-  ipv6_addresses                             = each.value.ipv6_addresses
-  ipv6_enable                                = each.value.ipv6_enable
-  ipv6_link_local_addresses                  = each.value.ipv6_link_local_addresses
-  ipv6_mtu                                   = each.value.ipv6_mtu
-  ipv6_nd_ra_suppress_all                    = each.value.ipv6_nd_ra_suppress_all
-  ipv6_flow_monitors                         = each.value.ipv6_flow_monitors
-  bfd_enable                                 = each.value.bfd_enable
-  bfd_template                               = each.value.bfd_template
-  bfd_local_address                          = each.value.bfd_local_address
-  bfd_interval                               = each.value.bfd_interval
-  bfd_interval_min_rx                        = each.value.bfd_interval_min_rx
-  bfd_interval_multiplier                    = each.value.bfd_interval_multiplier
-  bfd_echo                                   = each.value.bfd_echo
-  spanning_tree_guard                        = each.value.spanning_tree_guard
-  spanning_tree_link_type                    = each.value.spanning_tree_link_type
-  spanning_tree_portfast_trunk               = each.value.spanning_tree_portfast_trunk
-  spanning_tree_portfast                     = each.value.spanning_tree_portfast
-  spanning_tree_portfast_disable             = each.value.spanning_tree_portfast_disable
-  spanning_tree_portfast_edge                = each.value.spanning_tree_portfast_edge
-  bpduguard_enable                           = each.value.bpduguard_enable
-  bpduguard_disable                          = each.value.bpduguard_disable
-  speed_100                                  = each.value.speed_100
-  speed_1000                                 = each.value.speed_1000
-  speed_2500                                 = each.value.speed_2500
-  speed_5000                                 = each.value.speed_5000
-  speed_10000                                = each.value.speed_10000
-  speed_25000                                = each.value.speed_25000
-  speed_40000                                = each.value.speed_40000
-  speed_100000                               = each.value.speed_100000
-  speed_nonegotiate                          = each.value.speed_nonegotiate
-  channel_group_number                       = each.value.channel_group_number
-  channel_group_mode                         = each.value.channel_group_mode
-  source_template                            = each.value.source_templates
-  arp_timeout                                = each.value.arp_timeout
-  negotiation_auto                           = each.value.negotiation_auto
-  service_policy_input                       = each.value.service_policy_input
-  service_policy_output                      = each.value.service_policy_output
-  load_interval                              = each.value.load_interval
-  snmp_trap_link_status                      = each.value.snmp_trap_link_status
-  logging_event_link_status_enable           = each.value.logging_event_link_status_enable
-  device_tracking                            = each.value.device_tracking
-  device_tracking_attached_policies          = each.value.device_tracking_attached_policies
-  encapsulation_dot1q_vlan_id                = each.value.encapsulation_dot1q_vlan_id
-  switchport                                 = each.value.switchport
-  auto_qos_classify                          = each.value.auto_qos_classify
-  auto_qos_classify_police                   = each.value.auto_qos_classify_police
-  auto_qos_trust                             = each.value.auto_qos_trust
-  auto_qos_trust_cos                         = each.value.auto_qos_trust_cos
-  auto_qos_trust_dscp                        = each.value.auto_qos_trust_dscp
-  auto_qos_video_cts                         = each.value.auto_qos_video_cts
-  auto_qos_video_ip_camera                   = each.value.auto_qos_video_ip_camera
-  auto_qos_video_media_player                = each.value.auto_qos_video_media_player
-  auto_qos_voip_cisco_phone                  = each.value.auto_qos_voip_cisco_phone
-  auto_qos_voip_cisco_softphone              = each.value.auto_qos_voip_cisco_softphone
-  auto_qos_voip_trust                        = each.value.auto_qos_voip_trust
-  trust_device                               = each.value.trust_device
-  authentication_periodic                    = each.value.authentication_periodic
-  authentication_timer_reauthenticate        = each.value.authentication_timer_reauthenticate
-  authentication_timer_reauthenticate_server = each.value.authentication_timer_reauthenticate_server
-  mab                                        = each.value.mab
-  mab_eap                                    = each.value.mab_eap
-  dot1x_pae                                  = each.value.dot1x_pae
-  dot1x_timeout_auth_period                  = each.value.dot1x_timeout_auth_period
-  dot1x_timeout_held_period                  = each.value.dot1x_timeout_held_period
-  dot1x_timeout_quiet_period                 = each.value.dot1x_timeout_quiet_period
-  dot1x_timeout_ratelimit_period             = each.value.dot1x_timeout_ratelimit_period
-  dot1x_timeout_server_timeout               = each.value.dot1x_timeout_server_timeout
-  dot1x_timeout_start_period                 = each.value.dot1x_timeout_start_period
-  dot1x_timeout_supp_timeout                 = each.value.dot1x_timeout_supp_timeout
-  dot1x_timeout_tx_period                    = each.value.dot1x_timeout_tx_period
-  dot1x_max_reauth_req                       = each.value.dot1x_max_reauth_req
-  dot1x_max_req                              = each.value.dot1x_max_req
-  cdp_enable                                 = each.value.cdp_enable
-  cdp_tlv_app                                = each.value.cdp_tlv_app
-  cdp_tlv_location                           = each.value.cdp_tlv_location
-  cdp_tlv_server_location                    = each.value.cdp_tlv_server_location
-  evpn_ethernet_segments                     = each.value.evpn_ethernet_segments
-  ip_nat_inside                              = each.value.ip_nat_inside
-  ip_nat_outside                             = each.value.ip_nat_outside
-  zone_member_security                       = each.value.zone_member_security
-  carrier_delay_msec                         = each.value.carrier_delay_msec
-  hold_queues                                = each.value.hold_queues
-  service_instances                          = each.value.service_instances
-  ip_router_isis                             = each.value.isis_area_tag
+  type                                            = each.value.type
+  name                                            = each.value.id
+  media_type                                      = each.value.media_type
+  bandwidth                                       = each.value.bandwidth
+  mtu                                             = each.value.mtu
+  description                                     = each.value.description
+  shutdown                                        = each.value.shutdown
+  vrf_forwarding                                  = each.value.vrf_forwarding
+  ipv4_address                                    = each.value.ipv4_address
+  ipv4_address_mask                               = each.value.ipv4_address_mask
+  ipv4_address_dhcp                               = each.value.ipv4_address_dhcp
+  ip_proxy_arp                                    = each.value.ip_proxy_arp
+  ip_arp_inspection_trust                         = each.value.ip_arp_inspection_trust
+  ip_arp_inspection_limit_rate                    = each.value.ip_arp_inspection_limit_rate
+  ip_dhcp_snooping_trust                          = each.value.ip_dhcp_snooping_trust
+  ip_dhcp_relay_source_interface                  = each.value.ip_dhcp_relay_source_interface
+  ip_dhcp_relay_information_option_vpn_id         = each.value.ip_dhcp_relay_information_option_vpn_id
+  helper_addresses                                = each.value.helper_addresses
+  ip_access_group_in                              = each.value.ip_access_group_in
+  ip_access_group_in_enable                       = each.value.ip_access_group_in_enable
+  ip_access_group_out                             = each.value.ip_access_group_out
+  ip_access_group_out_enable                      = each.value.ip_access_group_out_enable
+  ip_flow_monitors                                = each.value.ip_flow_monitors
+  ip_nbar_protocol_discovery                      = each.value.ip_nbar_protocol_discovery
+  ip_redirects                                    = each.value.ip_redirects
+  ip_unreachables                                 = each.value.ip_unreachables
+  ip_verify_unicast_source_reachable_via          = each.value.ip_verify_unicast_source_reachable_via
+  ip_verify_unicast_source_allow_self_ping        = each.value.ip_verify_unicast_source_allow_self_ping
+  ip_verify_unicast_source_allow_default          = each.value.ip_verify_unicast_source_allow_default
+  ip_igmp_version                                 = each.value.ip_igmp_version
+  unnumbered                                      = each.value.unnumbered
+  ipv6_address_autoconfig_default                 = each.value.ipv6_address_autoconfig_default
+  ipv6_address_dhcp                               = each.value.ipv6_address_dhcp
+  ipv6_addresses                                  = each.value.ipv6_addresses
+  ipv6_enable                                     = each.value.ipv6_enable
+  ipv6_link_local_addresses                       = each.value.ipv6_link_local_addresses
+  ipv6_mtu                                        = each.value.ipv6_mtu
+  ipv6_nd_ra_suppress_all                         = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd                             = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit                = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust                           = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn                      = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                               = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations                    = each.value.ipv6_dhcp_relay_destinations
+  ipv6_flow_monitors                              = each.value.ipv6_flow_monitors
+  bfd_enable                                      = each.value.bfd_enable
+  bfd_template                                    = each.value.bfd_template
+  bfd_local_address                               = each.value.bfd_local_address
+  bfd_interval                                    = each.value.bfd_interval
+  bfd_interval_min_rx                             = each.value.bfd_interval_min_rx
+  bfd_interval_multiplier                         = each.value.bfd_interval_multiplier
+  bfd_echo                                        = each.value.bfd_echo
+  spanning_tree_guard                             = each.value.spanning_tree_guard
+  spanning_tree_link_type                         = each.value.spanning_tree_link_type
+  spanning_tree_portfast_trunk                    = each.value.spanning_tree_portfast_trunk
+  spanning_tree_portfast                          = each.value.spanning_tree_portfast
+  spanning_tree_portfast_disable                  = each.value.spanning_tree_portfast_disable
+  spanning_tree_portfast_edge                     = each.value.spanning_tree_portfast_edge
+  bpduguard_enable                                = each.value.bpduguard_enable
+  bpduguard_disable                               = each.value.bpduguard_disable
+  speed_100                                       = each.value.speed_100
+  speed_1000                                      = each.value.speed_1000
+  speed_2500                                      = each.value.speed_2500
+  speed_5000                                      = each.value.speed_5000
+  speed_10000                                     = each.value.speed_10000
+  speed_25000                                     = each.value.speed_25000
+  speed_40000                                     = each.value.speed_40000
+  speed_100000                                    = each.value.speed_100000
+  speed_nonegotiate                               = each.value.speed_nonegotiate
+  channel_group_number                            = each.value.channel_group_number
+  channel_group_mode                              = each.value.channel_group_mode
+  source_template                                 = each.value.source_templates
+  arp_timeout                                     = each.value.arp_timeout
+  negotiation_auto                                = each.value.negotiation_auto
+  service_policy_input                            = each.value.service_policy_input
+  service_policy_output                           = each.value.service_policy_output
+  load_interval                                   = each.value.load_interval
+  snmp_trap_link_status                           = each.value.snmp_trap_link_status
+  logging_event_link_status_enable                = each.value.logging_event_link_status_enable
+  device_tracking                                 = each.value.device_tracking
+  device_tracking_attached_policies               = each.value.device_tracking_attached_policies
+  encapsulation_dot1q_vlan_id                     = each.value.encapsulation_dot1q_vlan_id
+  switchport                                      = each.value.switchport
+  auto_qos_classify                               = each.value.auto_qos_classify
+  auto_qos_classify_police                        = each.value.auto_qos_classify_police
+  auto_qos_trust                                  = each.value.auto_qos_trust
+  auto_qos_trust_cos                              = each.value.auto_qos_trust_cos
+  auto_qos_trust_dscp                             = each.value.auto_qos_trust_dscp
+  auto_qos_video_cts                              = each.value.auto_qos_video_cts
+  auto_qos_video_ip_camera                        = each.value.auto_qos_video_ip_camera
+  auto_qos_video_media_player                     = each.value.auto_qos_video_media_player
+  auto_qos_voip_cisco_phone                       = each.value.auto_qos_voip_cisco_phone
+  auto_qos_voip_cisco_softphone                   = each.value.auto_qos_voip_cisco_softphone
+  auto_qos_voip_trust                             = each.value.auto_qos_voip_trust
+  trust_device                                    = each.value.trust_device
+  authentication_order_dot1x                      = each.value.authentication_order_dot1x
+  authentication_order_dot1x_mab                  = each.value.authentication_order_dot1x_mab
+  authentication_order_dot1x_webauth              = each.value.authentication_order_dot1x_webauth
+  authentication_order_mab                        = each.value.authentication_order_mab
+  authentication_order_mab_dot1x                  = each.value.authentication_order_mab_dot1x
+  authentication_order_mab_webauth                = each.value.authentication_order_mab_webauth
+  authentication_order_webauth                    = each.value.authentication_order_webauth
+  authentication_priority_dot1x                   = each.value.authentication_priority_dot1x
+  authentication_priority_dot1x_mab               = each.value.authentication_priority_dot1x_mab
+  authentication_priority_dot1x_webauth           = each.value.authentication_priority_dot1x_webauth
+  authentication_priority_mab                     = each.value.authentication_priority_mab
+  authentication_priority_mab_dot1x               = each.value.authentication_priority_mab_dot1x
+  authentication_priority_mab_webauth             = each.value.authentication_priority_mab_webauth
+  authentication_priority_webauth                 = each.value.authentication_priority_webauth
+  authentication_event_fail_action_authorize_vlan = each.value.authentication_event_fail_action_authorize_vlan
+  authentication_event_fail_action_next_method    = each.value.authentication_event_fail_action_next_method
+  authentication_periodic                         = each.value.authentication_periodic
+  authentication_timer_reauthenticate             = each.value.authentication_timer_reauthenticate
+  authentication_timer_reauthenticate_server      = each.value.authentication_timer_reauthenticate_server
+  mab                                             = each.value.mab
+  mab_eap                                         = each.value.mab_eap
+  dot1x_pae                                       = each.value.dot1x_pae
+  dot1x_timeout_auth_period                       = each.value.dot1x_timeout_auth_period
+  dot1x_timeout_held_period                       = each.value.dot1x_timeout_held_period
+  dot1x_timeout_quiet_period                      = each.value.dot1x_timeout_quiet_period
+  dot1x_timeout_ratelimit_period                  = each.value.dot1x_timeout_ratelimit_period
+  dot1x_timeout_server_timeout                    = each.value.dot1x_timeout_server_timeout
+  dot1x_timeout_start_period                      = each.value.dot1x_timeout_start_period
+  dot1x_timeout_supp_timeout                      = each.value.dot1x_timeout_supp_timeout
+  dot1x_timeout_tx_period                         = each.value.dot1x_timeout_tx_period
+  dot1x_max_reauth_req                            = each.value.dot1x_max_reauth_req
+  dot1x_max_req                                   = each.value.dot1x_max_req
+  cdp_enable                                      = each.value.cdp_enable
+  cdp_tlv_app                                     = each.value.cdp_tlv_app
+  cdp_tlv_location                                = each.value.cdp_tlv_location
+  cdp_tlv_server_location                         = each.value.cdp_tlv_server_location
+  evpn_ethernet_segments                          = each.value.evpn_ethernet_segments
+  ip_nat_inside                                   = each.value.ip_nat_inside
+  ip_nat_outside                                  = each.value.ip_nat_outside
+  zone_member_security                            = each.value.zone_member_security
+  carrier_delay_msec                              = each.value.carrier_delay_msec
+  hold_queues                                     = each.value.hold_queues
+  service_instances                               = each.value.service_instances
+  ip_router_isis                                  = each.value.isis_area_tag
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
     iosxe_access_list_standard.access_list_standard,
@@ -457,124 +513,147 @@ resource "iosxe_interface_ethernet" "ethernet_sub" {
   for_each = { for v in local.interfaces_ethernets : v.key => v if v.managed && strcontains(v.id, ".") }
   device   = each.value.device
 
-  type                                       = each.value.type
-  name                                       = each.value.id
-  media_type                                 = each.value.media_type
-  bandwidth                                  = each.value.bandwidth
-  mtu                                        = each.value.mtu
-  description                                = each.value.description
-  shutdown                                   = each.value.shutdown
-  vrf_forwarding                             = each.value.vrf_forwarding
-  ipv4_address                               = each.value.ipv4_address
-  ipv4_address_mask                          = each.value.ipv4_address_mask
-  ip_proxy_arp                               = each.value.ip_proxy_arp
-  ip_arp_inspection_trust                    = each.value.ip_arp_inspection_trust
-  ip_arp_inspection_limit_rate               = each.value.ip_arp_inspection_limit_rate
-  ip_dhcp_snooping_trust                     = each.value.ip_dhcp_snooping_trust
-  ip_dhcp_relay_source_interface             = each.value.ip_dhcp_relay_source_interface
-  ip_dhcp_relay_information_option_vpn_id    = each.value.ip_dhcp_relay_information_option_vpn_id
-  helper_addresses                           = each.value.helper_addresses
-  ip_access_group_in                         = each.value.ip_access_group_in
-  ip_access_group_in_enable                  = each.value.ip_access_group_in_enable
-  ip_access_group_out                        = each.value.ip_access_group_out
-  ip_access_group_out_enable                 = each.value.ip_access_group_out_enable
-  ip_flow_monitors                           = each.value.ip_flow_monitors
-  ip_nbar_protocol_discovery                 = each.value.ip_nbar_protocol_discovery
-  ip_redirects                               = each.value.ip_redirects
-  ip_unreachables                            = each.value.ip_unreachables
-  ip_verify_unicast_source_reachable_via     = each.value.ip_verify_unicast_source_reachable_via
-  ip_verify_unicast_source_allow_self_ping   = each.value.ip_verify_unicast_source_allow_self_ping
-  ip_verify_unicast_source_allow_default     = each.value.ip_verify_unicast_source_allow_default
-  ip_igmp_version                            = each.value.ip_igmp_version
-  unnumbered                                 = each.value.unnumbered
-  ipv6_address_autoconfig_default            = each.value.ipv6_address_autoconfig_default
-  ipv6_address_dhcp                          = each.value.ipv6_address_dhcp
-  ipv6_addresses                             = each.value.ipv6_addresses
-  ipv6_enable                                = each.value.ipv6_enable
-  ipv6_link_local_addresses                  = each.value.ipv6_link_local_addresses
-  ipv6_mtu                                   = each.value.ipv6_mtu
-  ipv6_nd_ra_suppress_all                    = each.value.ipv6_nd_ra_suppress_all
-  ipv6_flow_monitors                         = each.value.ipv6_flow_monitors
-  bfd_enable                                 = each.value.bfd_enable
-  bfd_template                               = each.value.bfd_template
-  bfd_local_address                          = each.value.bfd_local_address
-  bfd_interval                               = each.value.bfd_interval
-  bfd_interval_min_rx                        = each.value.bfd_interval_min_rx
-  bfd_interval_multiplier                    = each.value.bfd_interval_multiplier
-  bfd_echo                                   = each.value.bfd_echo
-  spanning_tree_guard                        = each.value.spanning_tree_guard
-  spanning_tree_link_type                    = each.value.spanning_tree_link_type
-  spanning_tree_portfast_trunk               = each.value.spanning_tree_portfast_trunk
-  spanning_tree_portfast                     = each.value.spanning_tree_portfast
-  spanning_tree_portfast_disable             = each.value.spanning_tree_portfast_disable
-  spanning_tree_portfast_edge                = each.value.spanning_tree_portfast_edge
-  bpduguard_enable                           = each.value.bpduguard_enable
-  bpduguard_disable                          = each.value.bpduguard_disable
-  speed_100                                  = each.value.speed_100
-  speed_1000                                 = each.value.speed_1000
-  speed_2500                                 = each.value.speed_2500
-  speed_5000                                 = each.value.speed_5000
-  speed_10000                                = each.value.speed_10000
-  speed_25000                                = each.value.speed_25000
-  speed_40000                                = each.value.speed_40000
-  speed_100000                               = each.value.speed_100000
-  speed_nonegotiate                          = each.value.speed_nonegotiate
-  channel_group_number                       = each.value.channel_group_number
-  channel_group_mode                         = each.value.channel_group_mode
-  source_template                            = each.value.source_templates
-  arp_timeout                                = each.value.arp_timeout
-  negotiation_auto                           = each.value.negotiation_auto
-  service_policy_input                       = each.value.service_policy_input
-  service_policy_output                      = each.value.service_policy_output
-  load_interval                              = each.value.load_interval
-  snmp_trap_link_status                      = each.value.snmp_trap_link_status
-  logging_event_link_status_enable           = each.value.logging_event_link_status_enable
-  device_tracking                            = each.value.device_tracking
-  device_tracking_attached_policies          = each.value.device_tracking_attached_policies
-  encapsulation_dot1q_vlan_id                = each.value.encapsulation_dot1q_vlan_id
-  switchport                                 = each.value.switchport
-  auto_qos_classify                          = each.value.auto_qos_classify
-  auto_qos_classify_police                   = each.value.auto_qos_classify_police
-  auto_qos_trust                             = each.value.auto_qos_trust
-  auto_qos_trust_cos                         = each.value.auto_qos_trust_cos
-  auto_qos_trust_dscp                        = each.value.auto_qos_trust_dscp
-  auto_qos_video_cts                         = each.value.auto_qos_video_cts
-  auto_qos_video_ip_camera                   = each.value.auto_qos_video_ip_camera
-  auto_qos_video_media_player                = each.value.auto_qos_video_media_player
-  auto_qos_voip_cisco_phone                  = each.value.auto_qos_voip_cisco_phone
-  auto_qos_voip_cisco_softphone              = each.value.auto_qos_voip_cisco_softphone
-  auto_qos_voip_trust                        = each.value.auto_qos_voip_trust
-  trust_device                               = each.value.trust_device
-  authentication_periodic                    = each.value.authentication_periodic
-  authentication_timer_reauthenticate        = each.value.authentication_timer_reauthenticate
-  authentication_timer_reauthenticate_server = each.value.authentication_timer_reauthenticate_server
-  mab                                        = each.value.mab
-  mab_eap                                    = each.value.mab_eap
-  dot1x_pae                                  = each.value.dot1x_pae
-  dot1x_timeout_auth_period                  = each.value.dot1x_timeout_auth_period
-  dot1x_timeout_held_period                  = each.value.dot1x_timeout_held_period
-  dot1x_timeout_quiet_period                 = each.value.dot1x_timeout_quiet_period
-  dot1x_timeout_ratelimit_period             = each.value.dot1x_timeout_ratelimit_period
-  dot1x_timeout_server_timeout               = each.value.dot1x_timeout_server_timeout
-  dot1x_timeout_start_period                 = each.value.dot1x_timeout_start_period
-  dot1x_timeout_supp_timeout                 = each.value.dot1x_timeout_supp_timeout
-  dot1x_timeout_tx_period                    = each.value.dot1x_timeout_tx_period
-  dot1x_max_reauth_req                       = each.value.dot1x_max_reauth_req
-  dot1x_max_req                              = each.value.dot1x_max_req
-  cdp_enable                                 = each.value.cdp_enable
-  cdp_tlv_app                                = each.value.cdp_tlv_app
-  cdp_tlv_location                           = each.value.cdp_tlv_location
-  cdp_tlv_server_location                    = each.value.cdp_tlv_server_location
-  evpn_ethernet_segments                     = each.value.evpn_ethernet_segments
-  ip_nat_inside                              = each.value.ip_nat_inside
-  ip_nat_outside                             = each.value.ip_nat_outside
-  zone_member_security                       = each.value.zone_member_security
-  carrier_delay_msec                         = each.value.carrier_delay_msec
-  hold_queues                                = each.value.hold_queues
-  service_instances                          = each.value.service_instances
-  ip_router_isis                             = each.value.isis_area_tag
+  type                                            = each.value.type
+  name                                            = each.value.id
+  media_type                                      = each.value.media_type
+  bandwidth                                       = each.value.bandwidth
+  mtu                                             = each.value.mtu
+  description                                     = each.value.description
+  shutdown                                        = each.value.shutdown
+  vrf_forwarding                                  = each.value.vrf_forwarding
+  ipv4_address                                    = each.value.ipv4_address
+  ipv4_address_mask                               = each.value.ipv4_address_mask
+  ip_proxy_arp                                    = each.value.ip_proxy_arp
+  ip_arp_inspection_trust                         = each.value.ip_arp_inspection_trust
+  ip_arp_inspection_limit_rate                    = each.value.ip_arp_inspection_limit_rate
+  ip_dhcp_snooping_trust                          = each.value.ip_dhcp_snooping_trust
+  ip_dhcp_relay_source_interface                  = each.value.ip_dhcp_relay_source_interface
+  ip_dhcp_relay_information_option_vpn_id         = each.value.ip_dhcp_relay_information_option_vpn_id
+  helper_addresses                                = each.value.helper_addresses
+  ip_access_group_in                              = each.value.ip_access_group_in
+  ip_access_group_in_enable                       = each.value.ip_access_group_in_enable
+  ip_access_group_out                             = each.value.ip_access_group_out
+  ip_access_group_out_enable                      = each.value.ip_access_group_out_enable
+  ip_flow_monitors                                = each.value.ip_flow_monitors
+  ip_nbar_protocol_discovery                      = each.value.ip_nbar_protocol_discovery
+  ip_redirects                                    = each.value.ip_redirects
+  ip_unreachables                                 = each.value.ip_unreachables
+  ip_verify_unicast_source_reachable_via          = each.value.ip_verify_unicast_source_reachable_via
+  ip_verify_unicast_source_allow_self_ping        = each.value.ip_verify_unicast_source_allow_self_ping
+  ip_verify_unicast_source_allow_default          = each.value.ip_verify_unicast_source_allow_default
+  ip_igmp_version                                 = each.value.ip_igmp_version
+  unnumbered                                      = each.value.unnumbered
+  ipv6_address_autoconfig_default                 = each.value.ipv6_address_autoconfig_default
+  ipv6_address_dhcp                               = each.value.ipv6_address_dhcp
+  ipv6_addresses                                  = each.value.ipv6_addresses
+  ipv6_enable                                     = each.value.ipv6_enable
+  ipv6_link_local_addresses                       = each.value.ipv6_link_local_addresses
+  ipv6_mtu                                        = each.value.ipv6_mtu
+  ipv6_nd_ra_suppress_all                         = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd                             = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit                = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust                           = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn                      = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                               = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations                    = each.value.ipv6_dhcp_relay_destinations
+  ipv6_flow_monitors                              = each.value.ipv6_flow_monitors
+  bfd_enable                                      = each.value.bfd_enable
+  bfd_template                                    = each.value.bfd_template
+  bfd_local_address                               = each.value.bfd_local_address
+  bfd_interval                                    = each.value.bfd_interval
+  bfd_interval_min_rx                             = each.value.bfd_interval_min_rx
+  bfd_interval_multiplier                         = each.value.bfd_interval_multiplier
+  bfd_echo                                        = each.value.bfd_echo
+  spanning_tree_guard                             = each.value.spanning_tree_guard
+  spanning_tree_link_type                         = each.value.spanning_tree_link_type
+  spanning_tree_portfast_trunk                    = each.value.spanning_tree_portfast_trunk
+  spanning_tree_portfast                          = each.value.spanning_tree_portfast
+  spanning_tree_portfast_disable                  = each.value.spanning_tree_portfast_disable
+  spanning_tree_portfast_edge                     = each.value.spanning_tree_portfast_edge
+  bpduguard_enable                                = each.value.bpduguard_enable
+  bpduguard_disable                               = each.value.bpduguard_disable
+  speed_100                                       = each.value.speed_100
+  speed_1000                                      = each.value.speed_1000
+  speed_2500                                      = each.value.speed_2500
+  speed_5000                                      = each.value.speed_5000
+  speed_10000                                     = each.value.speed_10000
+  speed_25000                                     = each.value.speed_25000
+  speed_40000                                     = each.value.speed_40000
+  speed_100000                                    = each.value.speed_100000
+  speed_nonegotiate                               = each.value.speed_nonegotiate
+  channel_group_number                            = each.value.channel_group_number
+  channel_group_mode                              = each.value.channel_group_mode
+  source_template                                 = each.value.source_templates
+  arp_timeout                                     = each.value.arp_timeout
+  negotiation_auto                                = each.value.negotiation_auto
+  service_policy_input                            = each.value.service_policy_input
+  service_policy_output                           = each.value.service_policy_output
+  load_interval                                   = each.value.load_interval
+  snmp_trap_link_status                           = each.value.snmp_trap_link_status
+  logging_event_link_status_enable                = each.value.logging_event_link_status_enable
+  device_tracking                                 = each.value.device_tracking
+  device_tracking_attached_policies               = each.value.device_tracking_attached_policies
+  encapsulation_dot1q_vlan_id                     = each.value.encapsulation_dot1q_vlan_id
+  switchport                                      = each.value.switchport
+  auto_qos_classify                               = each.value.auto_qos_classify
+  auto_qos_classify_police                        = each.value.auto_qos_classify_police
+  auto_qos_trust                                  = each.value.auto_qos_trust
+  auto_qos_trust_cos                              = each.value.auto_qos_trust_cos
+  auto_qos_trust_dscp                             = each.value.auto_qos_trust_dscp
+  auto_qos_video_cts                              = each.value.auto_qos_video_cts
+  auto_qos_video_ip_camera                        = each.value.auto_qos_video_ip_camera
+  auto_qos_video_media_player                     = each.value.auto_qos_video_media_player
+  auto_qos_voip_cisco_phone                       = each.value.auto_qos_voip_cisco_phone
+  auto_qos_voip_cisco_softphone                   = each.value.auto_qos_voip_cisco_softphone
+  auto_qos_voip_trust                             = each.value.auto_qos_voip_trust
+  trust_device                                    = each.value.trust_device
+  authentication_order_dot1x                      = each.value.authentication_order_dot1x
+  authentication_order_dot1x_mab                  = each.value.authentication_order_dot1x_mab
+  authentication_order_dot1x_webauth              = each.value.authentication_order_dot1x_webauth
+  authentication_order_mab                        = each.value.authentication_order_mab
+  authentication_order_mab_dot1x                  = each.value.authentication_order_mab_dot1x
+  authentication_order_mab_webauth                = each.value.authentication_order_mab_webauth
+  authentication_order_webauth                    = each.value.authentication_order_webauth
+  authentication_priority_dot1x                   = each.value.authentication_priority_dot1x
+  authentication_priority_dot1x_mab               = each.value.authentication_priority_dot1x_mab
+  authentication_priority_dot1x_webauth           = each.value.authentication_priority_dot1x_webauth
+  authentication_priority_mab                     = each.value.authentication_priority_mab
+  authentication_priority_mab_dot1x               = each.value.authentication_priority_mab_dot1x
+  authentication_priority_mab_webauth             = each.value.authentication_priority_mab_webauth
+  authentication_priority_webauth                 = each.value.authentication_priority_webauth
+  authentication_event_fail_action_authorize_vlan = each.value.authentication_event_fail_action_authorize_vlan
+  authentication_event_fail_action_next_method    = each.value.authentication_event_fail_action_next_method
+  authentication_periodic                         = each.value.authentication_periodic
+  authentication_timer_reauthenticate             = each.value.authentication_timer_reauthenticate
+  authentication_timer_reauthenticate_server      = each.value.authentication_timer_reauthenticate_server
+  mab                                             = each.value.mab
+  mab_eap                                         = each.value.mab_eap
+  dot1x_pae                                       = each.value.dot1x_pae
+  dot1x_timeout_auth_period                       = each.value.dot1x_timeout_auth_period
+  dot1x_timeout_held_period                       = each.value.dot1x_timeout_held_period
+  dot1x_timeout_quiet_period                      = each.value.dot1x_timeout_quiet_period
+  dot1x_timeout_ratelimit_period                  = each.value.dot1x_timeout_ratelimit_period
+  dot1x_timeout_server_timeout                    = each.value.dot1x_timeout_server_timeout
+  dot1x_timeout_start_period                      = each.value.dot1x_timeout_start_period
+  dot1x_timeout_supp_timeout                      = each.value.dot1x_timeout_supp_timeout
+  dot1x_timeout_tx_period                         = each.value.dot1x_timeout_tx_period
+  dot1x_max_reauth_req                            = each.value.dot1x_max_reauth_req
+  dot1x_max_req                                   = each.value.dot1x_max_req
+  cdp_enable                                      = each.value.cdp_enable
+  cdp_tlv_app                                     = each.value.cdp_tlv_app
+  cdp_tlv_location                                = each.value.cdp_tlv_location
+  cdp_tlv_server_location                         = each.value.cdp_tlv_server_location
+  evpn_ethernet_segments                          = each.value.evpn_ethernet_segments
+  ip_nat_inside                                   = each.value.ip_nat_inside
+  ip_nat_outside                                  = each.value.ip_nat_outside
+  zone_member_security                            = each.value.zone_member_security
+  carrier_delay_msec                              = each.value.carrier_delay_msec
+  hold_queues                                     = each.value.hold_queues
+  service_instances                               = each.value.service_instances
+  ip_router_isis                                  = each.value.isis_area_tag
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
     iosxe_access_list_standard.access_list_standard,
@@ -594,124 +673,147 @@ resource "iosxe_interface_ethernet" "ethernet_unmanaged" {
   for_each = { for v in local.interfaces_ethernets : v.key => v if !v.managed }
   device   = each.value.device
 
-  type                                       = each.value.type
-  name                                       = each.value.id
-  media_type                                 = each.value.media_type
-  bandwidth                                  = each.value.bandwidth
-  mtu                                        = each.value.mtu
-  description                                = each.value.description
-  shutdown                                   = each.value.shutdown
-  vrf_forwarding                             = each.value.vrf_forwarding
-  ipv4_address                               = each.value.ipv4_address
-  ipv4_address_mask                          = each.value.ipv4_address_mask
-  ipv4_address_dhcp                          = each.value.ipv4_address_dhcp
-  ip_proxy_arp                               = each.value.ip_proxy_arp
-  ip_arp_inspection_trust                    = each.value.ip_arp_inspection_trust
-  ip_arp_inspection_limit_rate               = each.value.ip_arp_inspection_limit_rate
-  ip_dhcp_snooping_trust                     = each.value.ip_dhcp_snooping_trust
-  ip_dhcp_relay_source_interface             = each.value.ip_dhcp_relay_source_interface
-  ip_dhcp_relay_information_option_vpn_id    = each.value.ip_dhcp_relay_information_option_vpn_id
-  helper_addresses                           = each.value.helper_addresses
-  ip_access_group_in                         = each.value.ip_access_group_in
-  ip_access_group_in_enable                  = each.value.ip_access_group_in_enable
-  ip_access_group_out                        = each.value.ip_access_group_out
-  ip_access_group_out_enable                 = each.value.ip_access_group_out_enable
-  ip_flow_monitors                           = each.value.ip_flow_monitors
-  ip_nbar_protocol_discovery                 = each.value.ip_nbar_protocol_discovery
-  ip_redirects                               = each.value.ip_redirects
-  ip_unreachables                            = each.value.ip_unreachables
-  ip_verify_unicast_source_reachable_via     = each.value.ip_verify_unicast_source_reachable_via
-  ip_verify_unicast_source_allow_self_ping   = each.value.ip_verify_unicast_source_allow_self_ping
-  ip_verify_unicast_source_allow_default     = each.value.ip_verify_unicast_source_allow_default
-  ip_igmp_version                            = each.value.ip_igmp_version
-  unnumbered                                 = each.value.unnumbered
-  ipv6_address_autoconfig_default            = each.value.ipv6_address_autoconfig_default
-  ipv6_address_dhcp                          = each.value.ipv6_address_dhcp
-  ipv6_addresses                             = each.value.ipv6_addresses
-  ipv6_enable                                = each.value.ipv6_enable
-  ipv6_link_local_addresses                  = each.value.ipv6_link_local_addresses
-  ipv6_mtu                                   = each.value.ipv6_mtu
-  ipv6_nd_ra_suppress_all                    = each.value.ipv6_nd_ra_suppress_all
-  ipv6_flow_monitors                         = each.value.ipv6_flow_monitors
-  bfd_enable                                 = each.value.bfd_enable
-  bfd_template                               = each.value.bfd_template
-  bfd_local_address                          = each.value.bfd_local_address
-  bfd_interval                               = each.value.bfd_interval
-  bfd_interval_min_rx                        = each.value.bfd_interval_min_rx
-  bfd_interval_multiplier                    = each.value.bfd_interval_multiplier
-  bfd_echo                                   = each.value.bfd_echo
-  spanning_tree_guard                        = each.value.spanning_tree_guard
-  spanning_tree_link_type                    = each.value.spanning_tree_link_type
-  spanning_tree_portfast_trunk               = each.value.spanning_tree_portfast_trunk
-  spanning_tree_portfast                     = each.value.spanning_tree_portfast
-  spanning_tree_portfast_disable             = each.value.spanning_tree_portfast_disable
-  spanning_tree_portfast_edge                = each.value.spanning_tree_portfast_edge
-  bpduguard_enable                           = each.value.bpduguard_enable
-  bpduguard_disable                          = each.value.bpduguard_disable
-  speed_100                                  = each.value.speed_100
-  speed_1000                                 = each.value.speed_1000
-  speed_2500                                 = each.value.speed_2500
-  speed_5000                                 = each.value.speed_5000
-  speed_10000                                = each.value.speed_10000
-  speed_25000                                = each.value.speed_25000
-  speed_40000                                = each.value.speed_40000
-  speed_100000                               = each.value.speed_100000
-  speed_nonegotiate                          = each.value.speed_nonegotiate
-  channel_group_number                       = each.value.channel_group_number
-  channel_group_mode                         = each.value.channel_group_mode
-  source_template                            = each.value.source_templates
-  arp_timeout                                = each.value.arp_timeout
-  negotiation_auto                           = each.value.negotiation_auto
-  service_policy_input                       = each.value.service_policy_input
-  service_policy_output                      = each.value.service_policy_output
-  load_interval                              = each.value.load_interval
-  snmp_trap_link_status                      = each.value.snmp_trap_link_status
-  logging_event_link_status_enable           = each.value.logging_event_link_status_enable
-  device_tracking                            = each.value.device_tracking
-  device_tracking_attached_policies          = each.value.device_tracking_attached_policies
-  encapsulation_dot1q_vlan_id                = each.value.encapsulation_dot1q_vlan_id
-  switchport                                 = each.value.switchport
-  auto_qos_classify                          = each.value.auto_qos_classify
-  auto_qos_classify_police                   = each.value.auto_qos_classify_police
-  auto_qos_trust                             = each.value.auto_qos_trust
-  auto_qos_trust_cos                         = each.value.auto_qos_trust_cos
-  auto_qos_trust_dscp                        = each.value.auto_qos_trust_dscp
-  auto_qos_video_cts                         = each.value.auto_qos_video_cts
-  auto_qos_video_ip_camera                   = each.value.auto_qos_video_ip_camera
-  auto_qos_video_media_player                = each.value.auto_qos_video_media_player
-  auto_qos_voip_cisco_phone                  = each.value.auto_qos_voip_cisco_phone
-  auto_qos_voip_cisco_softphone              = each.value.auto_qos_voip_cisco_softphone
-  auto_qos_voip_trust                        = each.value.auto_qos_voip_trust
-  trust_device                               = each.value.trust_device
-  authentication_periodic                    = each.value.authentication_periodic
-  authentication_timer_reauthenticate        = each.value.authentication_timer_reauthenticate
-  authentication_timer_reauthenticate_server = each.value.authentication_timer_reauthenticate_server
-  mab                                        = each.value.mab
-  mab_eap                                    = each.value.mab_eap
-  dot1x_pae                                  = each.value.dot1x_pae
-  dot1x_timeout_auth_period                  = each.value.dot1x_timeout_auth_period
-  dot1x_timeout_held_period                  = each.value.dot1x_timeout_held_period
-  dot1x_timeout_quiet_period                 = each.value.dot1x_timeout_quiet_period
-  dot1x_timeout_ratelimit_period             = each.value.dot1x_timeout_ratelimit_period
-  dot1x_timeout_server_timeout               = each.value.dot1x_timeout_server_timeout
-  dot1x_timeout_start_period                 = each.value.dot1x_timeout_start_period
-  dot1x_timeout_supp_timeout                 = each.value.dot1x_timeout_supp_timeout
-  dot1x_timeout_tx_period                    = each.value.dot1x_timeout_tx_period
-  dot1x_max_reauth_req                       = each.value.dot1x_max_reauth_req
-  dot1x_max_req                              = each.value.dot1x_max_req
-  cdp_enable                                 = each.value.cdp_enable
-  cdp_tlv_app                                = each.value.cdp_tlv_app
-  cdp_tlv_location                           = each.value.cdp_tlv_location
-  cdp_tlv_server_location                    = each.value.cdp_tlv_server_location
-  evpn_ethernet_segments                     = each.value.evpn_ethernet_segments
-  ip_nat_inside                              = each.value.ip_nat_inside
-  ip_nat_outside                             = each.value.ip_nat_outside
-  zone_member_security                       = each.value.zone_member_security
-  carrier_delay_msec                         = each.value.carrier_delay_msec
-  hold_queues                                = each.value.hold_queues
-  service_instances                          = each.value.service_instances
+  type                                            = each.value.type
+  name                                            = each.value.id
+  media_type                                      = each.value.media_type
+  bandwidth                                       = each.value.bandwidth
+  mtu                                             = each.value.mtu
+  description                                     = each.value.description
+  shutdown                                        = each.value.shutdown
+  vrf_forwarding                                  = each.value.vrf_forwarding
+  ipv4_address                                    = each.value.ipv4_address
+  ipv4_address_mask                               = each.value.ipv4_address_mask
+  ipv4_address_dhcp                               = each.value.ipv4_address_dhcp
+  ip_proxy_arp                                    = each.value.ip_proxy_arp
+  ip_arp_inspection_trust                         = each.value.ip_arp_inspection_trust
+  ip_arp_inspection_limit_rate                    = each.value.ip_arp_inspection_limit_rate
+  ip_dhcp_snooping_trust                          = each.value.ip_dhcp_snooping_trust
+  ip_dhcp_relay_source_interface                  = each.value.ip_dhcp_relay_source_interface
+  ip_dhcp_relay_information_option_vpn_id         = each.value.ip_dhcp_relay_information_option_vpn_id
+  helper_addresses                                = each.value.helper_addresses
+  ip_access_group_in                              = each.value.ip_access_group_in
+  ip_access_group_in_enable                       = each.value.ip_access_group_in_enable
+  ip_access_group_out                             = each.value.ip_access_group_out
+  ip_access_group_out_enable                      = each.value.ip_access_group_out_enable
+  ip_flow_monitors                                = each.value.ip_flow_monitors
+  ip_nbar_protocol_discovery                      = each.value.ip_nbar_protocol_discovery
+  ip_redirects                                    = each.value.ip_redirects
+  ip_unreachables                                 = each.value.ip_unreachables
+  ip_verify_unicast_source_reachable_via          = each.value.ip_verify_unicast_source_reachable_via
+  ip_verify_unicast_source_allow_self_ping        = each.value.ip_verify_unicast_source_allow_self_ping
+  ip_verify_unicast_source_allow_default          = each.value.ip_verify_unicast_source_allow_default
+  ip_igmp_version                                 = each.value.ip_igmp_version
+  unnumbered                                      = each.value.unnumbered
+  ipv6_address_autoconfig_default                 = each.value.ipv6_address_autoconfig_default
+  ipv6_address_dhcp                               = each.value.ipv6_address_dhcp
+  ipv6_addresses                                  = each.value.ipv6_addresses
+  ipv6_enable                                     = each.value.ipv6_enable
+  ipv6_link_local_addresses                       = each.value.ipv6_link_local_addresses
+  ipv6_mtu                                        = each.value.ipv6_mtu
+  ipv6_nd_ra_suppress_all                         = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd                             = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit                = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust                           = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn                      = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                               = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations                    = each.value.ipv6_dhcp_relay_destinations
+  ipv6_flow_monitors                              = each.value.ipv6_flow_monitors
+  bfd_enable                                      = each.value.bfd_enable
+  bfd_template                                    = each.value.bfd_template
+  bfd_local_address                               = each.value.bfd_local_address
+  bfd_interval                                    = each.value.bfd_interval
+  bfd_interval_min_rx                             = each.value.bfd_interval_min_rx
+  bfd_interval_multiplier                         = each.value.bfd_interval_multiplier
+  bfd_echo                                        = each.value.bfd_echo
+  spanning_tree_guard                             = each.value.spanning_tree_guard
+  spanning_tree_link_type                         = each.value.spanning_tree_link_type
+  spanning_tree_portfast_trunk                    = each.value.spanning_tree_portfast_trunk
+  spanning_tree_portfast                          = each.value.spanning_tree_portfast
+  spanning_tree_portfast_disable                  = each.value.spanning_tree_portfast_disable
+  spanning_tree_portfast_edge                     = each.value.spanning_tree_portfast_edge
+  bpduguard_enable                                = each.value.bpduguard_enable
+  bpduguard_disable                               = each.value.bpduguard_disable
+  speed_100                                       = each.value.speed_100
+  speed_1000                                      = each.value.speed_1000
+  speed_2500                                      = each.value.speed_2500
+  speed_5000                                      = each.value.speed_5000
+  speed_10000                                     = each.value.speed_10000
+  speed_25000                                     = each.value.speed_25000
+  speed_40000                                     = each.value.speed_40000
+  speed_100000                                    = each.value.speed_100000
+  speed_nonegotiate                               = each.value.speed_nonegotiate
+  channel_group_number                            = each.value.channel_group_number
+  channel_group_mode                              = each.value.channel_group_mode
+  source_template                                 = each.value.source_templates
+  arp_timeout                                     = each.value.arp_timeout
+  negotiation_auto                                = each.value.negotiation_auto
+  service_policy_input                            = each.value.service_policy_input
+  service_policy_output                           = each.value.service_policy_output
+  load_interval                                   = each.value.load_interval
+  snmp_trap_link_status                           = each.value.snmp_trap_link_status
+  logging_event_link_status_enable                = each.value.logging_event_link_status_enable
+  device_tracking                                 = each.value.device_tracking
+  device_tracking_attached_policies               = each.value.device_tracking_attached_policies
+  encapsulation_dot1q_vlan_id                     = each.value.encapsulation_dot1q_vlan_id
+  switchport                                      = each.value.switchport
+  auto_qos_classify                               = each.value.auto_qos_classify
+  auto_qos_classify_police                        = each.value.auto_qos_classify_police
+  auto_qos_trust                                  = each.value.auto_qos_trust
+  auto_qos_trust_cos                              = each.value.auto_qos_trust_cos
+  auto_qos_trust_dscp                             = each.value.auto_qos_trust_dscp
+  auto_qos_video_cts                              = each.value.auto_qos_video_cts
+  auto_qos_video_ip_camera                        = each.value.auto_qos_video_ip_camera
+  auto_qos_video_media_player                     = each.value.auto_qos_video_media_player
+  auto_qos_voip_cisco_phone                       = each.value.auto_qos_voip_cisco_phone
+  auto_qos_voip_cisco_softphone                   = each.value.auto_qos_voip_cisco_softphone
+  auto_qos_voip_trust                             = each.value.auto_qos_voip_trust
+  trust_device                                    = each.value.trust_device
+  authentication_order_dot1x                      = each.value.authentication_order_dot1x
+  authentication_order_dot1x_mab                  = each.value.authentication_order_dot1x_mab
+  authentication_order_dot1x_webauth              = each.value.authentication_order_dot1x_webauth
+  authentication_order_mab                        = each.value.authentication_order_mab
+  authentication_order_mab_dot1x                  = each.value.authentication_order_mab_dot1x
+  authentication_order_mab_webauth                = each.value.authentication_order_mab_webauth
+  authentication_order_webauth                    = each.value.authentication_order_webauth
+  authentication_priority_dot1x                   = each.value.authentication_priority_dot1x
+  authentication_priority_dot1x_mab               = each.value.authentication_priority_dot1x_mab
+  authentication_priority_dot1x_webauth           = each.value.authentication_priority_dot1x_webauth
+  authentication_priority_mab                     = each.value.authentication_priority_mab
+  authentication_priority_mab_dot1x               = each.value.authentication_priority_mab_dot1x
+  authentication_priority_mab_webauth             = each.value.authentication_priority_mab_webauth
+  authentication_priority_webauth                 = each.value.authentication_priority_webauth
+  authentication_event_fail_action_authorize_vlan = each.value.authentication_event_fail_action_authorize_vlan
+  authentication_event_fail_action_next_method    = each.value.authentication_event_fail_action_next_method
+  authentication_periodic                         = each.value.authentication_periodic
+  authentication_timer_reauthenticate             = each.value.authentication_timer_reauthenticate
+  authentication_timer_reauthenticate_server      = each.value.authentication_timer_reauthenticate_server
+  mab                                             = each.value.mab
+  mab_eap                                         = each.value.mab_eap
+  dot1x_pae                                       = each.value.dot1x_pae
+  dot1x_timeout_auth_period                       = each.value.dot1x_timeout_auth_period
+  dot1x_timeout_held_period                       = each.value.dot1x_timeout_held_period
+  dot1x_timeout_quiet_period                      = each.value.dot1x_timeout_quiet_period
+  dot1x_timeout_ratelimit_period                  = each.value.dot1x_timeout_ratelimit_period
+  dot1x_timeout_server_timeout                    = each.value.dot1x_timeout_server_timeout
+  dot1x_timeout_start_period                      = each.value.dot1x_timeout_start_period
+  dot1x_timeout_supp_timeout                      = each.value.dot1x_timeout_supp_timeout
+  dot1x_timeout_tx_period                         = each.value.dot1x_timeout_tx_period
+  dot1x_max_reauth_req                            = each.value.dot1x_max_reauth_req
+  dot1x_max_req                                   = each.value.dot1x_max_req
+  cdp_enable                                      = each.value.cdp_enable
+  cdp_tlv_app                                     = each.value.cdp_tlv_app
+  cdp_tlv_location                                = each.value.cdp_tlv_location
+  cdp_tlv_server_location                         = each.value.cdp_tlv_server_location
+  evpn_ethernet_segments                          = each.value.evpn_ethernet_segments
+  ip_nat_inside                                   = each.value.ip_nat_inside
+  ip_nat_outside                                  = each.value.ip_nat_outside
+  zone_member_security                            = each.value.zone_member_security
+  carrier_delay_msec                              = each.value.carrier_delay_msec
+  hold_queues                                     = each.value.hold_queues
+  service_instances                               = each.value.service_instances
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
     iosxe_access_list_standard.access_list_standard,
@@ -760,6 +862,7 @@ resource "iosxe_interface_switchport" "ethernet_switchport" {
   host                            = each.value.switchport_host
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_dot1x.dot1x,
     iosxe_aaa_authentication.aaa_authentication
@@ -796,6 +899,7 @@ resource "iosxe_interface_switchport" "ethernet_switchport_unmanaged" {
   host                            = each.value.switchport_host
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_dot1x.dot1x,
     iosxe_aaa_authentication.aaa_authentication
@@ -816,6 +920,7 @@ resource "iosxe_interface_mpls" "ethernet_mpls" {
   mtu    = each.value.mpls_mtu
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub
   ]
@@ -831,6 +936,7 @@ resource "iosxe_interface_mpls" "ethernet_mpls_unmanaged" {
   mtu    = each.value.mpls_mtu
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_unmanaged
   ]
 
@@ -863,6 +969,7 @@ resource "iosxe_interface_ospf" "ethernet_ospf" {
   ttl_security_hops                = each.value.ospf_ttl_security_hops
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub,
     iosxe_ospf.ospf,
@@ -894,6 +1001,7 @@ resource "iosxe_interface_ospf" "ethernet_ospf_unmanaged" {
   ttl_security_hops                = each.value.ospf_ttl_security_hops
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_unmanaged,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -922,6 +1030,7 @@ resource "iosxe_interface_ospfv3" "ethernet_ospfv3" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub,
     iosxe_ospf.ospf,
@@ -947,6 +1056,7 @@ resource "iosxe_interface_ospfv3" "ethernet_ospfv3_unmanaged" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_unmanaged,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -973,6 +1083,7 @@ resource "iosxe_interface_pim" "ethernet_pim" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub
@@ -995,6 +1106,7 @@ resource "iosxe_interface_pim" "ethernet_pim_unmanaged" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_ethernet.ethernet_unmanaged
   ]
@@ -1016,6 +1128,7 @@ resource "iosxe_interface_pim_ipv6" "ethernet_pim_ipv6" {
   dr_priority = each.value.ipv6_pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub
   ]
@@ -1033,6 +1146,7 @@ resource "iosxe_interface_pim_ipv6" "ethernet_pim_ipv6_unmanaged" {
   dr_priority = each.value.ipv6_pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_unmanaged
   ]
 
@@ -1080,10 +1194,24 @@ locals {
           address    = addr
           link_local = true
         }]
-        ipv6_address_autoconfig_default = try(int.ipv6.address_autoconfig_default, null)
-        ipv6_address_dhcp               = try(int.ipv6.address_dhcp, null)
-        ipv6_mtu                        = try(int.ipv6.mtu, null)
-        ipv6_nd_ra_suppress_all         = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_address_autoconfig_default  = try(int.ipv6.address_autoconfig_default, null)
+        ipv6_address_dhcp                = try(int.ipv6.address_dhcp, null)
+        ipv6_mtu                         = try(int.ipv6.mtu, null)
+        ipv6_nd_ra_suppress_all          = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_dhcp_client_pd              = try(int.ipv6.dhcp_client_pd, null)
+        ipv6_dhcp_client_pd_rapid_commit = try(int.ipv6.dhcp_client_pd_rapid_commit, null)
+        ipv6_dhcp_relay_trust            = try(int.ipv6.dhcp_relay_trust, null)
+        ipv6_dhcp_relay_option_vpn       = try(int.ipv6.dhcp_relay_option_vpn, null)
+        ipv6_dhcp_servers = try(length(int.ipv6.dhcp_servers) == 0, true) ? null : [for srv in int.ipv6.dhcp_servers : {
+          pool_name    = try(srv.pool_name, null)
+          allow_hint   = try(srv.allow_hint, null)
+          rapid_commit = try(srv.rapid_commit, null)
+          preference   = try(srv.preference, null)
+        }]
+        ipv6_dhcp_relay_destinations = try(length(int.ipv6.dhcp_relay_destinations) == 0, true) ? null : [for rd in int.ipv6.dhcp_relay_destinations : {
+          address   = try(rd.address, null)
+          interface = try(rd.interface, null)
+        }]
         source_templates = try(length(int.source_templates) == 0, true) ? null : [for st in int.source_templates : {
           template_name = try(st.name, null)
           merge         = try(st.merge, null)
@@ -1190,10 +1318,17 @@ resource "iosxe_interface_loopback" "loopback" {
   ipv6_address_dhcp                        = each.value.ipv6_address_dhcp
   ipv6_mtu                                 = each.value.ipv6_mtu
   ipv6_nd_ra_suppress_all                  = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd                      = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit         = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust                    = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn               = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                        = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations             = each.value.ipv6_dhcp_relay_destinations
   arp_timeout                              = each.value.arp_timeout
   ip_router_isis                           = each.value.isis_area_tag
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
     iosxe_access_list_standard.access_list_standard,
@@ -1213,6 +1348,7 @@ resource "iosxe_interface_mpls" "loopback_mpls" {
   mtu    = each.value.mpls_mtu
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_loopback.loopback
   ]
 }
@@ -1241,6 +1377,7 @@ resource "iosxe_interface_ospf" "loopback_ospf" {
   multi_area_ids                   = each.value.ospf_multi_area_ids
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_loopback.loopback,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -1265,6 +1402,7 @@ resource "iosxe_interface_ospfv3" "loopback_ospfv3" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_loopback.loopback,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -1287,6 +1425,7 @@ resource "iosxe_interface_pim" "loopback_pim" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_loopback.loopback
   ]
@@ -1304,6 +1443,7 @@ resource "iosxe_interface_pim_ipv6" "loopback_pim_ipv6" {
   dr_priority = each.value.ipv6_pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_loopback.loopback
   ]
 }
@@ -1317,6 +1457,7 @@ resource "iosxe_interface_isis" "loopback_isis" {
   ipv4_metric_levels = each.value.isis_ipv4_metric_levels
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_loopback.loopback,
     iosxe_isis.isis
   ]
@@ -1332,6 +1473,7 @@ resource "iosxe_interface_isis" "ethernet_isis" {
   ipv4_metric_levels     = each.value.isis_ipv4_metric_levels
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_ethernet.ethernet_sub,
     iosxe_isis.isis
@@ -1388,10 +1530,24 @@ locals {
           address    = addr
           link_local = true
         }]
-        ipv6_address_autoconfig_default       = try(int.ipv6.address_autoconfig_default, null)
-        ipv6_address_dhcp                     = try(int.ipv6.address_dhcp, null)
-        ipv6_mtu                              = try(int.ipv6.mtu, null)
-        ipv6_nd_ra_suppress_all               = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_address_autoconfig_default  = try(int.ipv6.address_autoconfig_default, null)
+        ipv6_address_dhcp                = try(int.ipv6.address_dhcp, null)
+        ipv6_mtu                         = try(int.ipv6.mtu, null)
+        ipv6_nd_ra_suppress_all          = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_dhcp_client_pd              = try(int.ipv6.dhcp_client_pd, null)
+        ipv6_dhcp_client_pd_rapid_commit = try(int.ipv6.dhcp_client_pd_rapid_commit, null)
+        ipv6_dhcp_relay_trust            = try(int.ipv6.dhcp_relay_trust, null)
+        ipv6_dhcp_relay_option_vpn       = try(int.ipv6.dhcp_relay_option_vpn, null)
+        ipv6_dhcp_servers = try(length(int.ipv6.dhcp_servers) == 0, true) ? null : [for srv in int.ipv6.dhcp_servers : {
+          pool_name    = try(srv.pool_name, null)
+          allow_hint   = try(srv.allow_hint, null)
+          rapid_commit = try(srv.rapid_commit, null)
+          preference   = try(srv.preference, null)
+        }]
+        ipv6_dhcp_relay_destinations = try(length(int.ipv6.dhcp_relay_destinations) == 0, true) ? null : [for rd in int.ipv6.dhcp_relay_destinations : {
+          address   = try(rd.address, null)
+          interface = try(rd.interface, null)
+        }]
         bfd_enable                            = try(int.bfd.enable, null)
         bfd_template                          = try(int.bfd.template, null)
         bfd_local_address                     = try(int.bfd.local_address, null)
@@ -1510,6 +1666,12 @@ resource "iosxe_interface_vlan" "vlan" {
   ipv6_link_local_addresses                = each.value.ipv6_link_local_addresses
   ipv6_mtu                                 = each.value.ipv6_mtu
   ipv6_nd_ra_suppress_all                  = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd                      = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit         = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust                    = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn               = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                        = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations             = each.value.ipv6_dhcp_relay_destinations
   bfd_enable                               = each.value.bfd_enable
   bfd_template                             = each.value.bfd_template
   bfd_local_address                        = each.value.bfd_local_address
@@ -1521,6 +1683,7 @@ resource "iosxe_interface_vlan" "vlan" {
   ip_router_isis                           = each.value.isis_area_tag
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
     iosxe_access_list_standard.access_list_standard,
@@ -1540,6 +1703,7 @@ resource "iosxe_interface_mpls" "vlan_mpls" {
   mtu    = each.value.mpls_mtu
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_vlan.vlan
   ]
 }
@@ -1568,6 +1732,7 @@ resource "iosxe_interface_ospf" "vlan_ospf" {
   multi_area_ids                   = each.value.ospf_multi_area_ids
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_vlan.vlan,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -1592,6 +1757,7 @@ resource "iosxe_interface_ospfv3" "vlan_ospfv3" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_vlan.vlan,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -1614,6 +1780,7 @@ resource "iosxe_interface_pim" "vlan_pim" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_vlan.vlan
   ]
@@ -1631,6 +1798,7 @@ resource "iosxe_interface_pim_ipv6" "vlan_pim_ipv6" {
   dr_priority = each.value.ipv6_pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_vlan.vlan
   ]
 }
@@ -1645,6 +1813,7 @@ resource "iosxe_interface_isis" "vlan_isis" {
   ipv4_metric_levels     = each.value.isis_ipv4_metric_levels
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_vlan.vlan,
     iosxe_isis.isis
   ]
@@ -1692,10 +1861,24 @@ locals {
           global  = try(addr.global, false)
           vrf     = try(addr.vrf, null)
         }]
-        ipv6_enable             = try(int.ipv6.enable, null)
-        ipv6_mtu                = try(int.ipv6.mtu, null)
-        ipv6_nd_ra_suppress_all = try(int.ipv6.nd_ra_suppress_all, null)
-        ipv6_address_dhcp       = try(int.ipv6.address_dhcp, null)
+        ipv6_enable                      = try(int.ipv6.enable, null)
+        ipv6_mtu                         = try(int.ipv6.mtu, null)
+        ipv6_nd_ra_suppress_all          = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_dhcp_client_pd              = try(int.ipv6.dhcp_client_pd, null)
+        ipv6_dhcp_client_pd_rapid_commit = try(int.ipv6.dhcp_client_pd_rapid_commit, null)
+        ipv6_dhcp_relay_trust            = try(int.ipv6.dhcp_relay_trust, null)
+        ipv6_dhcp_relay_option_vpn       = try(int.ipv6.dhcp_relay_option_vpn, null)
+        ipv6_dhcp_servers = try(length(int.ipv6.dhcp_servers) == 0, true) ? null : [for srv in int.ipv6.dhcp_servers : {
+          pool_name    = try(srv.pool_name, null)
+          allow_hint   = try(srv.allow_hint, null)
+          rapid_commit = try(srv.rapid_commit, null)
+          preference   = try(srv.preference, null)
+        }]
+        ipv6_dhcp_relay_destinations = try(length(int.ipv6.dhcp_relay_destinations) == 0, true) ? null : [for rd in int.ipv6.dhcp_relay_destinations : {
+          address   = try(rd.address, null)
+          interface = try(rd.interface, null)
+        }]
+        ipv6_address_dhcp = try(int.ipv6.address_dhcp, null)
         ipv6_addresses = try(length(int.ipv6.addresses) == 0, true) ? null : [for addr in int.ipv6.addresses : {
           prefix = try(addr.prefix, null)
           eui_64 = try(addr.eui_64, null)
@@ -1917,6 +2100,12 @@ resource "iosxe_interface_port_channel" "port_channel" {
   ipv6_enable                              = each.value.ipv6_enable
   ipv6_mtu                                 = each.value.ipv6_mtu
   ipv6_nd_ra_suppress_all                  = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd                      = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit         = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust                    = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn               = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                        = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations             = each.value.ipv6_dhcp_relay_destinations
   ipv6_address_dhcp                        = each.value.ipv6_address_dhcp
   ipv6_addresses                           = each.value.ipv6_addresses
   ipv6_link_local_addresses                = each.value.ipv6_link_local_addresses
@@ -1965,6 +2154,7 @@ resource "iosxe_interface_port_channel" "port_channel" {
   ip_verify_unicast_source_allow_default   = each.value.ip_verify_unicast_source_allow_default
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_zone_security.zone_security,
     iosxe_evpn_ethernet_segment.evpn_ethernet_segment,
     iosxe_flow_monitor.flow_monitor,
@@ -2002,6 +2192,7 @@ resource "iosxe_interface_switchport" "port_channel_switchport" {
   host                            = each.value.switchport_host
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel.port_channel
   ]
 }
@@ -2016,6 +2207,7 @@ resource "iosxe_interface_mpls" "port_channel_mpls" {
   mtu    = each.value.mpls_mtu
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel.port_channel
   ]
 }
@@ -2044,6 +2236,7 @@ resource "iosxe_interface_ospf" "port_channel_ospf" {
   multi_area_ids                   = each.value.ospf_multi_area_ids
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel.port_channel,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -2068,6 +2261,7 @@ resource "iosxe_interface_ospfv3" "port_channel_ospfv3" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel.port_channel
   ]
 }
@@ -2088,6 +2282,7 @@ resource "iosxe_interface_pim" "port_channel_pim" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_port_channel.port_channel
   ]
@@ -2105,6 +2300,7 @@ resource "iosxe_interface_pim_ipv6" "port_channel_pim_ipv6" {
   dr_priority = each.value.ipv6_pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel.port_channel
   ]
 }
@@ -2119,6 +2315,7 @@ resource "iosxe_interface_isis" "port_channel_isis" {
   ipv4_metric_levels     = each.value.isis_ipv4_metric_levels
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel.port_channel,
     iosxe_isis.isis
   ]
@@ -2323,6 +2520,7 @@ resource "iosxe_interface_port_channel_subinterface" "port_channel_subinterface"
   ip_router_isis                  = each.value.isis_area_tag
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel.port_channel,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
@@ -2344,6 +2542,7 @@ resource "iosxe_interface_mpls" "port_channel_subinterface_mpls" {
   mtu    = each.value.mpls_mtu
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel_subinterface.port_channel_subinterface
   ]
 }
@@ -2372,6 +2571,7 @@ resource "iosxe_interface_ospf" "port_channel_subinterface_ospf" {
   multi_area_ids                   = each.value.ospf_multi_area_ids
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel_subinterface.port_channel_subinterface,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -2396,6 +2596,7 @@ resource "iosxe_interface_ospfv3" "port_channel_subinterface_ospfv3" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel_subinterface.port_channel_subinterface,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -2418,6 +2619,7 @@ resource "iosxe_interface_pim" "port_channel_subinterface_pim" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_port_channel_subinterface.port_channel_subinterface
   ]
@@ -2433,6 +2635,7 @@ resource "iosxe_interface_isis" "port_channel_subinterface_isis" {
   ipv4_metric_levels     = each.value.isis_ipv4_metric_levels
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_port_channel_subinterface.port_channel_subinterface,
     iosxe_isis.isis
   ]
@@ -2485,10 +2688,24 @@ locals {
             address    = addr
             link_local = true
           }]
-          ipv6_address_autoconfig_default = try(sub.ipv6.address_autoconfig_default, null)
-          ipv6_address_dhcp               = try(sub.ipv6.address_dhcp, null)
-          ipv6_mtu                        = try(sub.ipv6.mtu, null)
-          ipv6_nd_ra_suppress_all         = try(sub.ipv6.nd_ra_suppress_all, null)
+          ipv6_address_autoconfig_default  = try(sub.ipv6.address_autoconfig_default, null)
+          ipv6_address_dhcp                = try(sub.ipv6.address_dhcp, null)
+          ipv6_mtu                         = try(sub.ipv6.mtu, null)
+          ipv6_nd_ra_suppress_all          = try(sub.ipv6.nd_ra_suppress_all, null)
+          ipv6_dhcp_client_pd              = try(sub.ipv6.dhcp_client_pd, null)
+          ipv6_dhcp_client_pd_rapid_commit = try(sub.ipv6.dhcp_client_pd_rapid_commit, null)
+          ipv6_dhcp_relay_trust            = try(sub.ipv6.dhcp_relay_trust, null)
+          ipv6_dhcp_relay_option_vpn       = try(sub.ipv6.dhcp_relay_option_vpn, null)
+          ipv6_dhcp_servers = try(length(sub.ipv6.dhcp_servers) == 0, true) ? null : [for srv in sub.ipv6.dhcp_servers : {
+            pool_name    = try(srv.pool_name, null)
+            allow_hint   = try(srv.allow_hint, null)
+            rapid_commit = try(srv.rapid_commit, null)
+            preference   = try(srv.preference, null)
+          }]
+          ipv6_dhcp_relay_destinations = try(length(sub.ipv6.dhcp_relay_destinations) == 0, true) ? null : [for rd in sub.ipv6.dhcp_relay_destinations : {
+            address   = try(rd.address, null)
+            interface = try(rd.interface, null)
+          }]
           ipv6_flow_monitors = try(length(sub.ipv6.flow_monitors) == 0, true) ? null : [for fm in sub.ipv6.flow_monitors : {
             name      = try(fm.name, null)
             direction = try(fm.direction, null)
@@ -2579,61 +2796,68 @@ resource "iosxe_interface_ethernet" "ethernet_subinterface" {
   for_each = { for v in local.interfaces_ethernet_subinterfaces : v.key => v }
   device   = each.value.device
 
-  type                            = each.value.type
-  name                            = each.value.name
-  encapsulation_dot1q_vlan_id     = each.value.encapsulation_dot1q_vlan_id
-  description                     = each.value.description
-  shutdown                        = each.value.shutdown
-  ip_proxy_arp                    = each.value.ip_proxy_arp
-  ip_redirects                    = each.value.ip_redirects
-  ip_unreachables                 = each.value.ip_unreachables
-  ip_nat_inside                   = each.value.ip_nat_inside
-  ip_nat_outside                  = each.value.ip_nat_outside
-  zone_member_security            = each.value.zone_member_security
-  vrf_forwarding                  = each.value.vrf_forwarding
-  ipv4_address                    = each.value.ipv4_address
-  ipv4_address_mask               = each.value.ipv4_address_mask
-  ipv4_address_dhcp               = each.value.ipv4_address_dhcp
-  ip_access_group_in_enable       = each.value.ip_access_group_in_enable
-  ip_access_group_in              = each.value.ip_access_group_in
-  ip_access_group_out_enable      = each.value.ip_access_group_out_enable
-  ip_access_group_out             = each.value.ip_access_group_out
-  ip_flow_monitors                = each.value.ip_flow_monitors
-  ip_igmp_version                 = each.value.ip_igmp_version
-  helper_addresses                = each.value.helper_addresses
-  bfd_template                    = each.value.bfd_template
-  bfd_enable                      = each.value.bfd_enable
-  bfd_local_address               = each.value.bfd_local_address
-  bfd_interval                    = each.value.bfd_interval
-  bfd_interval_min_rx             = each.value.bfd_interval_min_rx
-  bfd_interval_multiplier         = each.value.bfd_interval_multiplier
-  bfd_echo                        = each.value.bfd_echo
-  ipv6_enable                     = each.value.ipv6_enable
-  ipv6_mtu                        = each.value.ipv6_mtu
-  ipv6_nd_ra_suppress_all         = each.value.ipv6_nd_ra_suppress_all
-  ipv6_address_dhcp               = each.value.ipv6_address_dhcp
-  ipv6_link_local_addresses       = each.value.ipv6_link_local_addresses
-  ipv6_addresses                  = each.value.ipv6_addresses
-  ipv6_address_autoconfig_default = each.value.ipv6_address_autoconfig_default
-  ipv6_flow_monitors              = each.value.ipv6_flow_monitors
-  arp_timeout                     = each.value.arp_timeout
-  auto_qos_classify               = each.value.auto_qos_classify
-  auto_qos_classify_police        = each.value.auto_qos_classify_police
-  auto_qos_trust                  = each.value.auto_qos_trust
-  auto_qos_trust_cos              = each.value.auto_qos_trust_cos
-  auto_qos_trust_dscp             = each.value.auto_qos_trust_dscp
-  auto_qos_video_cts              = each.value.auto_qos_video_cts
-  auto_qos_video_ip_camera        = each.value.auto_qos_video_ip_camera
-  auto_qos_video_media_player     = each.value.auto_qos_video_media_player
-  auto_qos_voip_cisco_phone       = each.value.auto_qos_voip_cisco_phone
-  auto_qos_voip_cisco_softphone   = each.value.auto_qos_voip_cisco_softphone
-  auto_qos_voip_trust             = each.value.auto_qos_voip_trust
-  trust_device                    = each.value.trust_device
-  ip_arp_inspection_trust         = each.value.ip_arp_inspection_trust
-  ip_arp_inspection_limit_rate    = each.value.ip_arp_inspection_limit_rate
-  ip_router_isis                  = each.value.isis_area_tag
+  type                             = each.value.type
+  name                             = each.value.name
+  encapsulation_dot1q_vlan_id      = each.value.encapsulation_dot1q_vlan_id
+  description                      = each.value.description
+  shutdown                         = each.value.shutdown
+  ip_proxy_arp                     = each.value.ip_proxy_arp
+  ip_redirects                     = each.value.ip_redirects
+  ip_unreachables                  = each.value.ip_unreachables
+  ip_nat_inside                    = each.value.ip_nat_inside
+  ip_nat_outside                   = each.value.ip_nat_outside
+  zone_member_security             = each.value.zone_member_security
+  vrf_forwarding                   = each.value.vrf_forwarding
+  ipv4_address                     = each.value.ipv4_address
+  ipv4_address_mask                = each.value.ipv4_address_mask
+  ipv4_address_dhcp                = each.value.ipv4_address_dhcp
+  ip_access_group_in_enable        = each.value.ip_access_group_in_enable
+  ip_access_group_in               = each.value.ip_access_group_in
+  ip_access_group_out_enable       = each.value.ip_access_group_out_enable
+  ip_access_group_out              = each.value.ip_access_group_out
+  ip_flow_monitors                 = each.value.ip_flow_monitors
+  ip_igmp_version                  = each.value.ip_igmp_version
+  helper_addresses                 = each.value.helper_addresses
+  bfd_template                     = each.value.bfd_template
+  bfd_enable                       = each.value.bfd_enable
+  bfd_local_address                = each.value.bfd_local_address
+  bfd_interval                     = each.value.bfd_interval
+  bfd_interval_min_rx              = each.value.bfd_interval_min_rx
+  bfd_interval_multiplier          = each.value.bfd_interval_multiplier
+  bfd_echo                         = each.value.bfd_echo
+  ipv6_enable                      = each.value.ipv6_enable
+  ipv6_mtu                         = each.value.ipv6_mtu
+  ipv6_nd_ra_suppress_all          = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd              = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust            = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn       = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations     = each.value.ipv6_dhcp_relay_destinations
+  ipv6_address_dhcp                = each.value.ipv6_address_dhcp
+  ipv6_link_local_addresses        = each.value.ipv6_link_local_addresses
+  ipv6_addresses                   = each.value.ipv6_addresses
+  ipv6_address_autoconfig_default  = each.value.ipv6_address_autoconfig_default
+  ipv6_flow_monitors               = each.value.ipv6_flow_monitors
+  arp_timeout                      = each.value.arp_timeout
+  auto_qos_classify                = each.value.auto_qos_classify
+  auto_qos_classify_police         = each.value.auto_qos_classify_police
+  auto_qos_trust                   = each.value.auto_qos_trust
+  auto_qos_trust_cos               = each.value.auto_qos_trust_cos
+  auto_qos_trust_dscp              = each.value.auto_qos_trust_dscp
+  auto_qos_video_cts               = each.value.auto_qos_video_cts
+  auto_qos_video_ip_camera         = each.value.auto_qos_video_ip_camera
+  auto_qos_video_media_player      = each.value.auto_qos_video_media_player
+  auto_qos_voip_cisco_phone        = each.value.auto_qos_voip_cisco_phone
+  auto_qos_voip_cisco_softphone    = each.value.auto_qos_voip_cisco_softphone
+  auto_qos_voip_trust              = each.value.auto_qos_voip_trust
+  trust_device                     = each.value.trust_device
+  ip_arp_inspection_trust          = each.value.ip_arp_inspection_trust
+  ip_arp_inspection_limit_rate     = each.value.ip_arp_inspection_limit_rate
+  ip_router_isis                   = each.value.isis_area_tag
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
@@ -2655,6 +2879,7 @@ resource "iosxe_interface_mpls" "ethernet_subinterface_mpls" {
   mtu    = each.value.mpls_mtu
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_subinterface
   ]
 }
@@ -2680,6 +2905,7 @@ resource "iosxe_interface_ospf" "ethernet_subinterface_ospf" {
   multi_area_ids                   = each.value.ospf_multi_area_ids
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_subinterface,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -2704,6 +2930,7 @@ resource "iosxe_interface_ospfv3" "ethernet_subinterface_ospfv3" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_subinterface,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -2726,6 +2953,7 @@ resource "iosxe_interface_pim" "ethernet_subinterface_pim" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_ethernet.ethernet_subinterface
   ]
@@ -2741,6 +2969,7 @@ resource "iosxe_interface_isis" "ethernet_subinterface_isis" {
   ipv4_metric_levels     = each.value.isis_ipv4_metric_levels
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_ethernet.ethernet_subinterface,
     iosxe_isis.isis
   ]
@@ -2793,7 +3022,7 @@ resource "iosxe_interface_nve" "nve" {
   vnis     = each.value.vnis
   vni_vrfs = each.value.vni_vrfs
 
-  depends_on = [iosxe_vrf.vrf]
+  depends_on = [iosxe_cli.cli_pre_9, iosxe_vrf.vrf]
 }
 
 ##### TUNNELS #####
@@ -2841,39 +3070,59 @@ locals {
           address    = addr
           link_local = true
         }]
-        ipv6_address_autoconfig_default = try(int.ipv6.address_autoconfig_default, null)
-        ipv6_address_dhcp               = try(int.ipv6.address_dhcp, null)
-        ipv6_mtu                        = try(int.ipv6.mtu, null)
-        ipv6_nd_ra_suppress_all         = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_address_autoconfig_default  = try(int.ipv6.address_autoconfig_default, null)
+        ipv6_address_dhcp                = try(int.ipv6.address_dhcp, null)
+        ipv6_mtu                         = try(int.ipv6.mtu, null)
+        ipv6_nd_ra_suppress_all          = try(int.ipv6.nd_ra_suppress_all, null)
+        ipv6_dhcp_client_pd              = try(int.ipv6.dhcp_client_pd, null)
+        ipv6_dhcp_client_pd_rapid_commit = try(int.ipv6.dhcp_client_pd_rapid_commit, null)
+        ipv6_dhcp_relay_trust            = try(int.ipv6.dhcp_relay_trust, null)
+        ipv6_dhcp_relay_option_vpn       = try(int.ipv6.dhcp_relay_option_vpn, null)
+        ipv6_dhcp_servers = try(length(int.ipv6.dhcp_servers) == 0, true) ? null : [for srv in int.ipv6.dhcp_servers : {
+          pool_name    = try(srv.pool_name, null)
+          allow_hint   = try(srv.allow_hint, null)
+          rapid_commit = try(srv.rapid_commit, null)
+          preference   = try(srv.preference, null)
+        }]
+        ipv6_dhcp_relay_destinations = try(length(int.ipv6.dhcp_relay_destinations) == 0, true) ? null : [for rd in int.ipv6.dhcp_relay_destinations : {
+          address   = try(rd.address, null)
+          interface = try(rd.interface, null)
+        }]
         ipv6_flow_monitors = try(length(int.ipv6.flow_monitors) == 0, true) ? null : [for fm in int.ipv6.flow_monitors : {
           name      = try(fm.name, null)
           direction = try(fm.direction, null)
         }]
-        bfd_enable                      = try(int.bfd.enable, null)
-        bfd_template                    = try(int.bfd.template, null)
-        bfd_local_address               = try(int.bfd.local_address, null)
-        bfd_interval                    = try(int.bfd.interval, null)
-        bfd_interval_min_rx             = try(int.bfd.interval_min_rx, null)
-        bfd_interval_multiplier         = try(int.bfd.interval_multiplier, null)
-        bfd_echo                        = try(int.bfd.echo, null)
-        tunnel_destination_ipv4         = try(int.tunnel_destination_ipv4, null)
-        tunnel_source                   = try(int.tunnel_source, null)
-        tunnel_vrf                      = try(int.tunnel_vrf, null)
-        tunnel_mode_ipsec_ipv4          = try(int.tunnel_mode_ipsec_ipv4, null)
-        tunnel_mode_gre_multipoint      = try(int.tunnel_mode_gre_multipoint, null)
-        tunnel_protection_ipsec_profile = try(int.tunnel_protection_ipsec_profile, null)
-        tunnel_key                      = try(int.tunnel_key, null)
-        tunnel_bandwidth_transmit       = try(int.tunnel_bandwidth_transmit, null)
-        tunnel_bandwidth_receive        = try(int.tunnel_bandwidth_receive, null)
-        ip_nhrp_authentication          = try(int.ip_nhrp_authentication, null)
-        ip_nhrp_network_id              = try(int.ip_nhrp_network_id, null)
+        bfd_enable                             = try(int.bfd.enable, null)
+        bfd_template                           = try(int.bfd.template, null)
+        bfd_local_address                      = try(int.bfd.local_address, null)
+        bfd_interval                           = try(int.bfd.interval, null)
+        bfd_interval_min_rx                    = try(int.bfd.interval_min_rx, null)
+        bfd_interval_multiplier                = try(int.bfd.interval_multiplier, null)
+        bfd_echo                               = try(int.bfd.echo, null)
+        tunnel_destination_ipv4                = try(int.tunnel_destination_ipv4, null)
+        tunnel_source                          = try(int.tunnel_source, null)
+        tunnel_vrf                             = try(int.tunnel_vrf, null)
+        tunnel_mode_ipsec_ipv4                 = try(int.tunnel_mode_ipsec_ipv4, null)
+        tunnel_mode_gre_multipoint             = try(int.tunnel_mode_gre_multipoint, null)
+        tunnel_protection_ipsec_profile        = try(int.tunnel_protection_ipsec_profile, null)
+        tunnel_protection_ipsec_profile_legacy = try(int.tunnel_protection_ipsec_profile_legacy, null)
+        tunnel_key                             = try(int.tunnel_key, null)
+        tunnel_bandwidth_transmit              = try(int.tunnel_bandwidth_transmit, null)
+        tunnel_bandwidth_receive               = try(int.tunnel_bandwidth_receive, null)
+        ip_nhrp_authentication                 = try(int.ip_nhrp_authentication, null)
+        ip_nhrp_network_id                     = try(int.ip_nhrp_network_id, null)
         ip_nhrp_nhs = try(length(int.ip_nhrp_nhs) == 0, true) ? null : [for nhs in int.ip_nhrp_nhs : {
           ipv4 = try(nhs.ipv4, null)
+          # IOS-XE applies one NBMA per NHS, so the data model holds a single address; the provider models the YANG list.
+          nbma_ipv4s = try(nhs.nbma_ipv4, null) == null ? null : [{ ipv4 = nhs.nbma_ipv4 }]
         }]
         ip_nhrp_maps = try(length(int.ip_nhrp_maps) == 0, true) ? null : [for m in int.ip_nhrp_maps : {
           dest_ipv4 = try(m.dest_ipv4, null)
-          nbma_ipv4 = try(m.nbma_ipv4, null)
+          # IOS-XE applies one NBMA per map destination, so the data model holds a single address; the provider models the YANG list.
+          nbma_ipv4s = try(m.nbma_ipv4, null) == null ? null : [{ ipv4 = m.nbma_ipv4 }]
         }]
+        ip_nhrp_map_multicast_dynamic         = try(int.ip_nhrp_map_multicast_dynamic, null)
+        ip_nhrp_map_multicast_nbma_ipv4       = try(int.ip_nhrp_map_multicast_nbma_ipv4, null)
         ip_nhrp_redirect                      = try(int.ip_nhrp_redirect, null)
         ip_nhrp_shortcut                      = try(int.ip_nhrp_shortcut, null)
         mpls_nhrp                             = try(int.mpls_nhrp, null)
@@ -2939,6 +3188,7 @@ locals {
         ipv6_pim_bsr_border                     = try(int.ipv6.pim.bsr_border, null)
         ipv6_pim_dr_priority                    = try(int.ipv6.pim.dr_priority, null)
         ip_igmp_version                         = try(int.igmp.version, null)
+        isis_area_tag                           = try(int.isis.area_tag, null)
       }
     ]
   ])
@@ -2948,76 +3198,88 @@ resource "iosxe_interface_tunnel" "tunnel" {
   for_each = { for v in local.interfaces_tunnels : v.key => v }
   device   = each.value.device
 
-  name                             = each.value.name
-  description                      = each.value.description
-  shutdown                         = each.value.shutdown
-  vrf_forwarding                   = each.value.vrf_forwarding
-  ipv4_address                     = each.value.ipv4_address
-  ipv4_address_mask                = each.value.ipv4_address_mask
-  ipv4_address_dhcp                = each.value.ipv4_address_dhcp
-  ip_proxy_arp                     = each.value.ip_proxy_arp
-  ip_dhcp_relay_source_interface   = each.value.ip_dhcp_relay_source_interface
-  helper_addresses                 = each.value.helper_addresses
-  ip_access_group_in               = each.value.ip_access_group_in
-  ip_access_group_in_enable        = each.value.ip_access_group_in_enable
-  ip_access_group_out              = each.value.ip_access_group_out
-  ip_access_group_out_enable       = each.value.ip_access_group_out_enable
-  ip_flow_monitors                 = each.value.ip_flow_monitors
-  ip_redirects                     = each.value.ip_redirects
-  ip_unreachables                  = each.value.ip_unreachables
-  ip_nat_inside                    = each.value.ip_nat_inside
-  ip_nat_outside                   = each.value.ip_nat_outside
-  zone_member_security             = each.value.zone_member_security
-  unnumbered                       = each.value.unnumbered
-  ipv6_enable                      = each.value.ipv6_enable
-  ipv6_addresses                   = each.value.ipv6_addresses
-  ipv6_link_local_addresses        = each.value.ipv6_link_local_addresses
-  ipv6_address_autoconfig_default  = each.value.ipv6_address_autoconfig_default
-  ipv6_address_dhcp                = each.value.ipv6_address_dhcp
-  ipv6_mtu                         = each.value.ipv6_mtu
-  ipv6_nd_ra_suppress_all          = each.value.ipv6_nd_ra_suppress_all
-  ipv6_flow_monitors               = each.value.ipv6_flow_monitors
-  bfd_enable                       = each.value.bfd_enable
-  bfd_template                     = each.value.bfd_template
-  bfd_local_address                = each.value.bfd_local_address
-  bfd_interval                     = each.value.bfd_interval
-  bfd_interval_min_rx              = each.value.bfd_interval_min_rx
-  bfd_interval_multiplier          = each.value.bfd_interval_multiplier
-  bfd_echo                         = each.value.bfd_echo
-  tunnel_destination_ipv4          = each.value.tunnel_destination_ipv4
-  tunnel_source                    = each.value.tunnel_source
-  tunnel_vrf                       = each.value.tunnel_vrf
-  tunnel_mode_ipsec_ipv4           = each.value.tunnel_mode_ipsec_ipv4
-  tunnel_mode_gre_multipoint       = each.value.tunnel_mode_gre_multipoint
-  tunnel_protection_ipsec_profile  = each.value.tunnel_protection_ipsec_profile
-  tunnel_key                       = each.value.tunnel_key
-  tunnel_bandwidth_transmit        = each.value.tunnel_bandwidth_transmit
-  tunnel_bandwidth_receive         = each.value.tunnel_bandwidth_receive
-  ip_nhrp_authentication           = each.value.ip_nhrp_authentication
-  ip_nhrp_network_id               = each.value.ip_nhrp_network_id
-  ip_nhrp_nhs                      = each.value.ip_nhrp_nhs
-  ip_nhrp_maps                     = each.value.ip_nhrp_maps
-  ip_nhrp_redirect                 = each.value.ip_nhrp_redirect
-  ip_nhrp_shortcut                 = each.value.ip_nhrp_shortcut
-  mpls_nhrp                        = each.value.mpls_nhrp
-  bandwidth                        = each.value.bandwidth
-  service_policy_input             = each.value.service_policy_input
-  service_policy_output            = each.value.service_policy_output
-  arp_timeout                      = each.value.arp_timeout
-  ip_mtu                           = each.value.ip_mtu
-  load_interval                    = each.value.load_interval
-  snmp_trap_link_status            = each.value.snmp_trap_link_status
-  logging_event_link_status_enable = each.value.logging_event_link_status_enable
-  ip_igmp_version                  = each.value.ip_igmp_version
+  name                                   = each.value.name
+  description                            = each.value.description
+  shutdown                               = each.value.shutdown
+  vrf_forwarding                         = each.value.vrf_forwarding
+  ipv4_address                           = each.value.ipv4_address
+  ipv4_address_mask                      = each.value.ipv4_address_mask
+  ipv4_address_dhcp                      = each.value.ipv4_address_dhcp
+  ip_proxy_arp                           = each.value.ip_proxy_arp
+  ip_dhcp_relay_source_interface         = each.value.ip_dhcp_relay_source_interface
+  helper_addresses                       = each.value.helper_addresses
+  ip_access_group_in                     = each.value.ip_access_group_in
+  ip_access_group_in_enable              = each.value.ip_access_group_in_enable
+  ip_access_group_out                    = each.value.ip_access_group_out
+  ip_access_group_out_enable             = each.value.ip_access_group_out_enable
+  ip_flow_monitors                       = each.value.ip_flow_monitors
+  ip_redirects                           = each.value.ip_redirects
+  ip_unreachables                        = each.value.ip_unreachables
+  ip_nat_inside                          = each.value.ip_nat_inside
+  ip_nat_outside                         = each.value.ip_nat_outside
+  zone_member_security                   = each.value.zone_member_security
+  unnumbered                             = each.value.unnumbered
+  ipv6_enable                            = each.value.ipv6_enable
+  ipv6_addresses                         = each.value.ipv6_addresses
+  ipv6_link_local_addresses              = each.value.ipv6_link_local_addresses
+  ipv6_address_autoconfig_default        = each.value.ipv6_address_autoconfig_default
+  ipv6_address_dhcp                      = each.value.ipv6_address_dhcp
+  ipv6_mtu                               = each.value.ipv6_mtu
+  ipv6_nd_ra_suppress_all                = each.value.ipv6_nd_ra_suppress_all
+  ipv6_dhcp_client_pd                    = each.value.ipv6_dhcp_client_pd
+  ipv6_dhcp_client_pd_rapid_commit       = each.value.ipv6_dhcp_client_pd_rapid_commit
+  ipv6_dhcp_relay_trust                  = each.value.ipv6_dhcp_relay_trust
+  ipv6_dhcp_relay_option_vpn             = each.value.ipv6_dhcp_relay_option_vpn
+  ipv6_dhcp_servers                      = each.value.ipv6_dhcp_servers
+  ipv6_dhcp_relay_destinations           = each.value.ipv6_dhcp_relay_destinations
+  ipv6_flow_monitors                     = each.value.ipv6_flow_monitors
+  bfd_enable                             = each.value.bfd_enable
+  bfd_template                           = each.value.bfd_template
+  bfd_local_address                      = each.value.bfd_local_address
+  bfd_interval                           = each.value.bfd_interval
+  bfd_interval_min_rx                    = each.value.bfd_interval_min_rx
+  bfd_interval_multiplier                = each.value.bfd_interval_multiplier
+  bfd_echo                               = each.value.bfd_echo
+  tunnel_destination_ipv4                = each.value.tunnel_destination_ipv4
+  tunnel_source                          = each.value.tunnel_source
+  tunnel_vrf                             = each.value.tunnel_vrf
+  tunnel_mode_ipsec_ipv4                 = each.value.tunnel_mode_ipsec_ipv4
+  tunnel_mode_gre_multipoint             = each.value.tunnel_mode_gre_multipoint
+  tunnel_protection_ipsec_profile        = each.value.tunnel_protection_ipsec_profile
+  tunnel_protection_ipsec_profile_legacy = each.value.tunnel_protection_ipsec_profile_legacy
+  tunnel_key                             = each.value.tunnel_key
+  tunnel_bandwidth_transmit              = each.value.tunnel_bandwidth_transmit
+  tunnel_bandwidth_receive               = each.value.tunnel_bandwidth_receive
+  ip_nhrp_authentication                 = each.value.ip_nhrp_authentication
+  ip_nhrp_network_id                     = each.value.ip_nhrp_network_id
+  ip_nhrp_nhs                            = each.value.ip_nhrp_nhs
+  ip_nhrp_maps                           = each.value.ip_nhrp_maps
+  ip_nhrp_map_multicast_dynamic          = each.value.ip_nhrp_map_multicast_dynamic
+  ip_nhrp_map_multicast_nbma_ipv4        = each.value.ip_nhrp_map_multicast_nbma_ipv4
+  ip_nhrp_redirect                       = each.value.ip_nhrp_redirect
+  ip_nhrp_shortcut                       = each.value.ip_nhrp_shortcut
+  mpls_nhrp                              = each.value.mpls_nhrp
+  bandwidth                              = each.value.bandwidth
+  service_policy_input                   = each.value.service_policy_input
+  service_policy_output                  = each.value.service_policy_output
+  arp_timeout                            = each.value.arp_timeout
+  ip_mtu                                 = each.value.ip_mtu
+  load_interval                          = each.value.load_interval
+  snmp_trap_link_status                  = each.value.snmp_trap_link_status
+  logging_event_link_status_enable       = each.value.logging_event_link_status_enable
+  ip_igmp_version                        = each.value.ip_igmp_version
+  ip_router_isis                         = each.value.isis_area_tag
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_vrf.vrf,
     iosxe_zone_security.zone_security,
     iosxe_access_list_standard.access_list_standard,
     iosxe_access_list_extended.access_list_extended,
     iosxe_crypto_ipsec_profile.crypto_ipsec_profile,
     iosxe_policy_map.policy_map,
-    iosxe_flow_monitor.flow_monitor
+    iosxe_flow_monitor.flow_monitor,
+    iosxe_isis.isis
   ]
 }
 
@@ -3045,6 +3307,7 @@ resource "iosxe_interface_ospf" "tunnel_ospf" {
   multi_area_ids                   = each.value.ospf_multi_area_ids
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_tunnel.tunnel,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -3069,6 +3332,7 @@ resource "iosxe_interface_ospfv3" "tunnel_ospfv3" {
   priority                         = each.value.ospfv3_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_tunnel.tunnel,
     iosxe_ospf.ospf,
     iosxe_ospf_vrf.ospf_vrf
@@ -3091,6 +3355,7 @@ resource "iosxe_interface_pim" "tunnel_pim" {
   dr_priority       = each.value.pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_system.system,
     iosxe_interface_tunnel.tunnel
   ]
@@ -3108,6 +3373,7 @@ resource "iosxe_interface_pim_ipv6" "tunnel_pim_ipv6" {
   dr_priority = each.value.ipv6_pim_dr_priority
 
   depends_on = [
+    iosxe_cli.cli_pre_9,
     iosxe_interface_tunnel.tunnel
   ]
 }
