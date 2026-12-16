@@ -339,5 +339,6 @@ resource "iosxe_wireless_ap_location" "wireless_ap_location" {
     iosxe_wireless_policy_tag.wireless_policy_tag,
     iosxe_wireless_site_tag.wireless_site_tag,
     iosxe_wireless_rf_tag.wireless_rf_tag,
+    iosxe_cli.cli_pre_9,
   ]
 }
