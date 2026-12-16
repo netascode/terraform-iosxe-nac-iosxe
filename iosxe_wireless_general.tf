@@ -12,6 +12,7 @@ resource "iosxe_wireless_system" "wireless_system" {
     iosxe_interface_vlan.vlan,
     iosxe_interface_ethernet.ethernet,
     iosxe_interface_port_channel.port_channel,
+    iosxe_interface_loopback.loopback,
   ]
 }
 
