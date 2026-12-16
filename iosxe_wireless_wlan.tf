@@ -301,6 +301,10 @@ resource "iosxe_wireless_policy_profile" "wireless_policy_profile" {
     iosxe_policy_map.policy_map,
     iosxe_policy_map.policy_map_nested,
     iosxe_wireless_mobility.wireless_mobility,
+    iosxe_aaa_accounting.aaa_accounting,
+    iosxe_access_list_standard.access_list_standard,
+    iosxe_access_list_extended.access_list_extended,
+    iosxe_access_list_ipv6.access_list_ipv6,
   ]
 }
 
