@@ -17,6 +17,74 @@ resource "iosxe_wireless_system" "wireless_system" {
 }
 
 locals {
+  # The controller stores MACs in lowercase colon form (00:00:00:00:0c:01).
+  # Accept CLI dotted (0000.0000.0c01), colon, hyphen or bare
+  # (000000000c01) input in any case: strip the separators, lowercase, and
+  # regroup the 12 hex digits in pairs. Anything that does not leave exactly
+  # 12 hex digits is passed through unchanged so the provider's MAC pattern
+  # rejects it instead of it being silently truncated.
+  wireless_mobility_raw = {
+    for device in local.devices : device.name => local.device_config[device.name].wireless.mobility
+    if try(local.device_config[device.name].wireless.mobility, null) != null
+  }
+  # Raw MAC -> normalized MAC, for the local MAC and every member MAC.
+  wireless_mobility_macs = {
+    for raw in distinct(flatten([
+      for mob in values(local.wireless_mobility_raw) : concat(
+        try(mob.mac_address, null) == null ? [] : [mob.mac_address],
+        [for m in try(mob.group_members, []) : m.mac_address],
+      )
+      ])) : raw => (
+      length(replace(raw, "/[^0-9A-Fa-f]/", "")) == 12
+      ? join(":", regexall("[0-9a-f]{2}", lower(replace(raw, "/[^0-9A-Fa-f]/", ""))))
+      : raw
+    )
+  }
+  wireless_mobility = {
+    for name, mob in local.wireless_mobility_raw : name => {
+      group_name               = try(mob.group_name, null)
+      mac_address              = try(local.wireless_mobility_macs[mob.mac_address], null)
+      group_keepalive_interval = try(mob.group_keepalive_interval, null)
+      group_keepalive_count    = try(mob.group_keepalive_count, null)
+      dscp                     = try(mob.dscp, null)
+      group_members = try(length(mob.group_members) == 0, true) ? null : [
+        for m in mob.group_members : {
+          mac_address = local.wireless_mobility_macs[m.mac_address]
+          ip          = try(m.ip, null)
+          # Over NETCONF an omitted nat-ip is stored as 0.0.0.0, while the CLI
+          # stores the member's ip. Send ip (also for an explicit null) so both
+          # paths give the same result. An explicit 0.0.0.0 means "no public
+          # IP": it is the YANG default and the only nat-ip several peers may
+          # share, the controller does not return it in get-config, so it is
+          # sent as null to keep plans clean. It is IPv4-only; the schema only
+          # accepts valid IPs and IPv4 has no other spelling of 0.0.0.0.
+          public_ip            = try(coalesce(try(m.public_ip, null), m.ip) == "0.0.0.0" ? null : coalesce(try(m.public_ip, null), m.ip), null)
+          group                = try(m.group, null)
+          ssc_hash             = try(m.ssc_hash, null)
+          data_link_encryption = try(m.data_link_encryption, null)
+        }
+      ]
+    }
+  }
+}
+
+resource "iosxe_wireless_mobility" "wireless_mobility" {
+  for_each = local.wireless_mobility
+  device   = each.key
+
+  group_name               = each.value.group_name
+  mac_address              = each.value.mac_address
+  group_keepalive_interval = each.value.group_keepalive_interval
+  group_keepalive_count    = each.value.group_keepalive_count
+  dscp                     = each.value.dscp
+  group_members            = each.value.group_members
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
+}
+
+locals {
   wireless_ap_upgrade_staggered_map = {
     "1"        = "ap-stgd-upg-percent-1"
     "5"        = "ap-staggered-upgrade-percent-5"
@@ -156,6 +224,10 @@ resource "iosxe_wireless_general" "wireless_general" {
       description = try(e.description, null)
     }
   ]
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_apf" "wireless_apf" {
@@ -175,6 +247,10 @@ resource "iosxe_wireless_apf" "wireless_apf" {
   fra_interval                                      = local.wireless_global_send[each.key].fra_interval
   priming_controller                                = local.wireless_global_send[each.key].priming_controller
   tag_persistency                                   = local.wireless_global_send[each.key].tag_persistency
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 # The controller always keeps at least one country and rejects removing the last one.
@@ -187,6 +263,10 @@ resource "iosxe_wireless_country" "wireless_country" {
   for_each  = { for name, w in local.wireless_global : name => w if length(try(w.country, [])) > 0 }
   device    = each.key
   countries = [for c in each.value.country : { country_code = lower(c) }]
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_location" "wireless_location" {
@@ -195,6 +275,10 @@ resource "iosxe_wireless_location" "wireless_location" {
 
   nmsp                                 = local.wireless_global_send[each.key].nmsp
   nmsp_notification_interval_rssi_rfid = local.wireless_global_send[each.key].nmsp_notification_interval_rssi_rfid
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rogue" "wireless_rogue" {
@@ -202,6 +286,10 @@ resource "iosxe_wireless_rogue" "wireless_rogue" {
   device   = each.key
 
   network_assurance = local.wireless_global_send[each.key].wps_rogue_network_assurance
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rfid" "wireless_rfid" {
@@ -209,6 +297,10 @@ resource "iosxe_wireless_rfid" "wireless_rfid" {
   device   = each.key
 
   location_expiry_tags = local.wireless_global_send[each.key].location_expiry_tags
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 # The controller keeps its global Media Stream record (mstream-glob) and rejects deleting it;
@@ -218,6 +310,10 @@ resource "iosxe_wireless_media_stream" "wireless_media_stream" {
   device   = each.key
 
   multicast_direct = local.wireless_global_send[each.key].media_stream_multicast_direct
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 # The controller does not allow the address range of an existing group to be changed, so the
@@ -237,4 +333,8 @@ resource "iosxe_wireless_media_stream_group" "wireless_media_stream_group" {
   end_ip_address   = each.value.g.end_ip
   max_bandwidth    = try(each.value.g.max_bandwidth, null) == local.wireless_media_stream_group_yang_defaults.max_bandwidth ? null : try(each.value.g.max_bandwidth, null)
   violation        = try(local.wireless_media_stream_violation_map[each.value.g.violation], null) == local.wireless_media_stream_group_yang_defaults.violation ? null : try(local.wireless_media_stream_violation_map[each.value.g.violation], null)
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }

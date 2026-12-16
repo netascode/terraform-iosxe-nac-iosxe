@@ -115,7 +115,9 @@ locals {
         }
         # RRM values in the provider's form (null when unset). rrm_channel is an explicit set
         # for 2.4 and 5 GHz: when present, each input (load, foreign, noise) is on if listed
-        # and off if not. The CLI has no rrm channel inputs on 6 GHz, so it is ignored there.
+        # and off if not. The CLI has no rrm channel inputs on 6 GHz, so it is ignored there:
+        # load and noise are set to null on 6 GHz below, and foreign is set on the default
+        # RF profile, which has no 6 GHz entry.
         rrm = {
           group_mode                 = try(local.wireless_rrm_group_mode_map[b.rrm_group_mode], null)
           channel_dca_anchor_time    = try(b.rrm_channel_dca_anchor_time, null)
@@ -211,6 +213,10 @@ resource "iosxe_wireless_dot11_band" "wireless_dot11_band" {
   cleanair_alarm_device_xbox         = try(each.value.cleanair_alarm_device["xbox"], null)
   cleanair_device_zigbee             = try(each.value.cleanair_device["zigbee"], null)
   cleanair_alarm_device_zigbee       = try(each.value.cleanair_alarm_device["zigbee"], null)
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
@@ -244,6 +250,10 @@ resource "iosxe_wireless_rf_profile_default" "wireless_rf_profile_default" {
   channel_zero_wait_dfs = local.wireless_rrm_send[each.key].channel_zero_wait_dfs
   tx_power_max          = local.wireless_rrm_send[each.key].tx_power_max
   tx_power_min          = local.wireless_rrm_send[each.key].tx_power_min
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 # The controller has an RRM entry per band and rejects deleting it; the provider only
@@ -265,7 +275,10 @@ resource "iosxe_wireless_rrm" "wireless_rrm" {
   coverage                   = local.wireless_rrm_send[each.key].coverage
   monitor_measurement        = local.wireless_rrm_send[each.key].monitor_measurement
 
-  depends_on = [iosxe_wireless_apf.wireless_apf]
+  depends_on = [
+    iosxe_wireless_apf.wireless_apf,
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rrm_group" "wireless_rrm_group" {
@@ -274,4 +287,8 @@ resource "iosxe_wireless_rrm_group" "wireless_rrm_group" {
   band     = local.wireless_dot11_band_map[each.value.band]
 
   group_mode = local.wireless_rrm_send[each.key].group_mode
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
