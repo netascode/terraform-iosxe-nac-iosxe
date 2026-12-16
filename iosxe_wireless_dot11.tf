@@ -115,7 +115,9 @@ locals {
         }
         # RRM values in the provider's form (null when unset). rrm_channel is an explicit set
         # for 2.4 and 5 GHz: when present, each input (load, foreign, noise) is on if listed
-        # and off if not. The CLI has no rrm channel inputs on 6 GHz, so it is ignored there.
+        # and off if not. The CLI has no rrm channel inputs on 6 GHz, so it is ignored there:
+        # load and noise are set to null on 6 GHz below, and foreign is set on the default
+        # RF profile, which has no 6 GHz entry.
         rrm = {
           group_mode                 = try(local.wireless_rrm_group_mode_map[b.rrm_group_mode], null)
           channel_dca_anchor_time    = try(b.rrm_channel_dca_anchor_time, null)
@@ -273,7 +275,10 @@ resource "iosxe_wireless_rrm" "wireless_rrm" {
   coverage                   = local.wireless_rrm_send[each.key].coverage
   monitor_measurement        = local.wireless_rrm_send[each.key].monitor_measurement
 
-  depends_on = [iosxe_wireless_apf.wireless_apf]
+  depends_on = [
+    iosxe_wireless_apf.wireless_apf,
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 resource "iosxe_wireless_rrm_group" "wireless_rrm_group" {
@@ -282,4 +287,8 @@ resource "iosxe_wireless_rrm_group" "wireless_rrm_group" {
   band     = local.wireless_dot11_band_map[each.value.band]
 
   group_mode = local.wireless_rrm_send[each.key].group_mode
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
