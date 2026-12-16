@@ -73,6 +73,7 @@ locals {
     trap_threshold_clients         = 12
     trap_threshold_interference    = 10
     trap_threshold_noise           = -70
+    trap_threshold_utilization     = 80
     rx_sop_threshold               = "rrm-ewlc-rxsensop-threshold-auto"
     rx_sop_threshold_custom        = -85
     channel_foreign                = true
@@ -124,6 +125,7 @@ locals {
         trap_threshold_clients         = try(p.trap_threshold_clients, null) == local.wireless_rf_yang_defaults.trap_threshold_clients ? null : try(p.trap_threshold_clients, null)
         trap_threshold_interference    = try(p.trap_threshold_interference, null) == local.wireless_rf_yang_defaults.trap_threshold_interference ? null : try(p.trap_threshold_interference, null)
         trap_threshold_noise           = try(p.trap_threshold_noise, null) == local.wireless_rf_yang_defaults.trap_threshold_noise ? null : try(p.trap_threshold_noise, null)
+        trap_threshold_utilization     = try(p.trap_threshold_utilization, null) == local.wireless_rf_yang_defaults.trap_threshold_utilization ? null : try(p.trap_threshold_utilization, null)
 
         high_density_rx_sop_threshold         = try(local.wireless_rf_rx_sop_map[p.high_density_rx_sop_threshold], null) == local.wireless_rf_yang_defaults.rx_sop_threshold ? null : try(local.wireless_rf_rx_sop_map[p.high_density_rx_sop_threshold], null)
         high_density_rx_sop_threshold_custom  = try(p.high_density_rx_sop_threshold_custom, null) == local.wireless_rf_yang_defaults.rx_sop_threshold_custom ? null : try(p.high_density_rx_sop_threshold_custom, null)
@@ -214,6 +216,7 @@ resource "iosxe_wireless_rf_profile" "wireless_rf_profile" {
   trap_threshold_clients         = each.value.trap_threshold_clients
   trap_threshold_interference    = each.value.trap_threshold_interference
   trap_threshold_noise           = each.value.trap_threshold_noise
+  trap_threshold_utilization     = each.value.trap_threshold_utilization
 
   high_density_rx_sop_threshold         = each.value.high_density_rx_sop_threshold
   high_density_rx_sop_threshold_custom  = each.value.high_density_rx_sop_threshold_custom
