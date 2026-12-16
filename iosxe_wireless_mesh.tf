@@ -58,5 +58,7 @@ resource "iosxe_wireless_mesh_profile" "wireless_mesh_profile" {
 
   depends_on = [
     iosxe_cli.cli_pre_9,
+    iosxe_aaa_authentication.aaa_authentication,
+    iosxe_aaa_authorization.aaa_authorization,
   ]
 }
