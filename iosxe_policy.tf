@@ -13,7 +13,7 @@ locals {
         match_result_type_success               = try(class_map.match.result_type_success, null)
         match_authorization_status_unauthorized = try(class_map.match.authorization_status_unauthorized, null)
         match_activated_service_templates = try(length(class_map.match.activated_service_templates) == 0, true) ? null : [for template in class_map.match.activated_service_templates : {
-          service_name = try(template.service_name, null)
+          service_name = try(template.service_name, template)
         }]
         match_authorizing_method_priority_greater_than = can(class_map.match.authorizing_method_priority_greater_than) ? sort(class_map.match.authorizing_method_priority_greater_than) : null
         match_method_dot1x                             = try(class_map.match.method_dot1x, null)
