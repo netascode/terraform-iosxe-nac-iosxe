@@ -282,8 +282,12 @@ No outputs.
 | [iosxe_vlan_group.vlan_group](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/vlan_group) | resource |
 | [iosxe_vrf.vrf](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/vrf) | resource |
 | [iosxe_vtp.vtp](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/vtp) | resource |
+| [iosxe_wireless_ap_filter.wireless_ap_filter](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_filter) | resource |
+| [iosxe_wireless_ap_filter_priority.wireless_ap_filter_priority](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_filter_priority) | resource |
 | [iosxe_wireless_ap_join_profile.wireless_ap_join_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_join_profile) | resource |
 | [iosxe_wireless_ap_packet_capture_profile.wireless_ap_packet_capture_profile](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_packet_capture_profile) | resource |
+| [iosxe_wireless_ap_tag_source_priority.wireless_ap_tag_source_priority](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_tag_source_priority) | resource |
+| [iosxe_wireless_ap_tags.wireless_ap_tags](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_ap_tags) | resource |
 | [iosxe_wireless_apf.wireless_apf](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_apf) | resource |
 | [iosxe_wireless_country.wireless_country](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_country) | resource |
 | [iosxe_wireless_dot11_band.wireless_dot11_band](https://registry.terraform.io/providers/CiscoDevNet/iosxe/latest/docs/resources/wireless_dot11_band) | resource |
