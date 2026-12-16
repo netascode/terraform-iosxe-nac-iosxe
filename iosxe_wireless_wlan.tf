@@ -193,6 +193,7 @@ resource "iosxe_wireless_policy_profile" "wireless_policy_profile" {
   depends_on = [
     iosxe_cli.cli_pre_9,
     iosxe_wireless_wlan_profile.wireless_wlan_profile,
+    iosxe_wireless_mobility.wireless_mobility,
   ]
 }
 
