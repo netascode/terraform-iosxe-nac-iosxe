@@ -307,6 +307,10 @@ resource "iosxe_wireless_media_stream" "wireless_media_stream" {
   device   = each.key
 
   multicast_direct = local.wireless_global_send[each.key].media_stream_multicast_direct
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
 
 # The controller does not allow the address range of an existing group to be changed, so the
@@ -326,4 +330,8 @@ resource "iosxe_wireless_media_stream_group" "wireless_media_stream_group" {
   end_ip_address   = each.value.g.end_ip
   max_bandwidth    = try(each.value.g.max_bandwidth, null) == local.wireless_media_stream_group_yang_defaults.max_bandwidth ? null : try(each.value.g.max_bandwidth, null)
   violation        = try(local.wireless_media_stream_violation_map[each.value.g.violation], null) == local.wireless_media_stream_group_yang_defaults.violation ? null : try(local.wireless_media_stream_violation_map[each.value.g.violation], null)
+
+  depends_on = [
+    iosxe_cli.cli_pre_9,
+  ]
 }
