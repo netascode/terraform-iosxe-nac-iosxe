@@ -102,42 +102,44 @@ locals {
   # YANG defaults (Cisco-IOS-XE-wireless-general/apf/location/rogue/rfid-cfg, 17.15.1 and
   # 17.18.1). The controller omits a leaf at its default from get-config, so a value equal
   # to its default is sent as null and the device keeps its default; otherwise every such
-  # value shows a diff on every plan. dot1x-login-count-check and is-priming-ctrlr have no
-  # YANG default and are absent (false) at factory.
+  # value shows a diff on every plan. is-priming-ctrlr has no YANG default and is absent
+  # (false) at factory. dot1x-login-count-check has no YANG default either, but it is not
+  # listed: the controller behaves as `true` when the leaf is absent, and only an explicit
+  # `false` gives `no wireless security dot1x max-login-ignore-identity-response`, so both
+  # values are sent as set.
   wireless_global_yang_defaults = {
-    mfp                                               = false
-    mfp_ap_impersonation                              = false
-    ap_upgrade_staggered                              = "ap-staggered-upgrade-percent-15"
-    ap_upgrade_staggered_client_deauth                = true
-    ap_upgrade_staggered_client_steering              = true
-    disable_client_ipv6                               = false
-    feature_usage                                     = false
-    network_assurance                                 = false
-    network_assurance_url                             = ""
-    network_assurance_icap_server_port                = 0
-    rf_network                                        = "default"
-    probe_limit                                       = 2
-    probe_limit_interval                              = 500
-    load_balance_ap_method_rf                         = false
-    client_onboarding_event                           = false
-    mgmt_via_wireless                                 = false
-    security_dot1x_eapol_key_timeout                  = 1000
-    security_dot1x_eapol_key_retries                  = 2
-    security_dot1x_group_key_interval                 = 3600
-    security_dot1x_max_login_ignore_identity_response = false
-    fra_interval                                      = 1
-    priming_controller                                = false
-    tag_persistency                                   = false
-    nmsp                                              = false
-    nmsp_notification_interval_rssi_rfid              = 2
-    wps_rogue_network_assurance                       = false
-    location_expiry_tags                              = 5
-    multicast                                         = false
-    multicast_mode                                    = false
-    multicast_group_ipv4_address                      = "0.0.0.0"
-    multicast_non_ip                                  = false
-    broadcast                                         = false
-    media_stream_multicast_direct                     = false
+    mfp                                  = false
+    mfp_ap_impersonation                 = false
+    ap_upgrade_staggered                 = "ap-staggered-upgrade-percent-15"
+    ap_upgrade_staggered_client_deauth   = true
+    ap_upgrade_staggered_client_steering = true
+    disable_client_ipv6                  = false
+    feature_usage                        = false
+    network_assurance                    = false
+    network_assurance_url                = ""
+    network_assurance_icap_server_port   = 0
+    rf_network                           = "default"
+    probe_limit                          = 2
+    probe_limit_interval                 = 500
+    load_balance_ap_method_rf            = false
+    client_onboarding_event              = false
+    mgmt_via_wireless                    = false
+    security_dot1x_eapol_key_timeout     = 1000
+    security_dot1x_eapol_key_retries     = 2
+    security_dot1x_group_key_interval    = 3600
+    fra_interval                         = 1
+    priming_controller                   = false
+    tag_persistency                      = false
+    nmsp                                 = false
+    nmsp_notification_interval_rssi_rfid = 2
+    wps_rogue_network_assurance          = false
+    location_expiry_tags                 = 5
+    multicast                            = false
+    multicast_mode                       = false
+    multicast_group_ipv4_address         = "0.0.0.0"
+    multicast_non_ip                     = false
+    broadcast                            = false
+    media_stream_multicast_direct        = false
   }
 
   # Data model value per provider attribute, converted to the provider's form (null when unset).
@@ -179,10 +181,11 @@ locals {
     }
   }
 
-  # Same values with those equal to the YANG default replaced by null.
+  # Same values with those equal to the YANG default replaced by null (attributes without
+  # an entry above are sent as set).
   wireless_global_send = {
     for name, v in local.wireless_global_values : name => {
-      for k, x in v : k => x == local.wireless_global_yang_defaults[k] ? null : x
+      for k, x in v : k => x == lookup(local.wireless_global_yang_defaults, k, null) ? null : x
     }
   }
 
